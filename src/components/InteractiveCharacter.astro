@@ -1,0 +1,162 @@
+---
+/**
+ * InteractiveCharacter — a 3D avatar that turns its head toward the pointer.
+ * Assets: nine aligned, same-size transparent WebP poses in /public/character.
+ * Logic: src/scripts/gaze.ts (direction mapping). This file: markup, styles, DOM wiring.
+ */
+import { DIRECTIONS } from '../scripts/gaze';
+interface Props {
+  basePath?: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  /** Head centre as a fraction of the image height (where the gaze originates). */
+  headY?: number;
+}
+const { basePath = '/character', alt, width = 1254, height = 1254, headY = 0.5 } = Astro.props;
+---
+<div class="ic" data-ic data-head-y={headY} data-base={basePath} style={`aspect-ratio:${width}/${height}`}>
+  <div class="ic-glow" aria-hidden="true"></div>
+  <div class="ic-stage" data-ic-stage>
+    {DIRECTIONS.map((d) => (
+      <img
+        src={`${basePath}/${d}.webp`}
+        alt={d === 'center' ? alt : ''}
+        aria-hidden={d === 'center' ? undefined : 'true'}
+        width={width}
+        height={height}
+        decoding="async"
+        loading="eager"
+        fetchpriority={d === 'center' ? 'high' : 'low'}
+        data-dir={d}
+        class:list={['ic-pose', { 'is-on': d === 'center' }]}
+        draggable="false"
+      />
+    ))}
+  </div>
+</div>
+
+<style>
+  .ic { position: relative; width: 100%; isolation: isolate; }
+  .ic-glow {
+    position: absolute; inset: 8% 4% 6%; z-index: -1; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(122, 38, 51, .55), rgba(90, 26, 36, .18) 60%, transparent);
+    filter: blur(18px);
+  }
+  .ic-floor {
+    position: absolute; left: 18%; right: 18%; bottom: 3%; height: 7%; z-index: -1; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .65), transparent);
+    filter: blur(6px);
+  }
+  .ic-stage {
+    position: absolute; inset: 0; will-change: transform;
+    transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+    animation: ic-in 1.1s cubic-bezier(.2, .7, .2, 1) .15s both;
+    /* warm key light from upper-left */
+    filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .45)) saturate(1.02);
+  }
+  .ic-pose {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    opacity: 0; transition: opacity 140ms ease-out; user-select: none; pointer-events: none;
+  }
+  .ic-pose.is-on { opacity: 1; transition-duration: 90ms; }
+  @keyframes ic-in { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.98); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .ic-stage { animation: none; transform: none; }
+    .ic-pose { transition: none; }
+  }
+</style>
+
+<script>
+  import { resolveDirection, DIRECTIONS, type Direction } from '../scripts/gaze';
+
+  const IDLE_MS = 3500;          // return to neutral after inactivity
+  const TARGET_RADIUS = 90;      // px: snap gaze to a nav link / CTA when this close
+  const PARALLAX = 6;            // px max drift toward pointer
+
+  function init(root: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>('[data-ic-stage]')!;
+    const poses = new Map<Direction, HTMLImageElement>();
+    root.querySelectorAll<HTMLImageElement>('img[data-dir]').forEach((img) => poses.set(img.dataset.dir as Direction, img));
+    const headY = parseFloat(root.dataset.headY || '0.2');
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-gaze]'));
+
+    let current: Direction = 'center';
+    let pointer: { x: number; y: number } | null = null;
+    let lastMove = 0, visible = true, raf = 0, ready = false;
+    let px = 0, py = 0;
+
+    const show = (dir: Direction) => {
+      if (dir === current) return;
+      poses.get(dir)!.classList.add('is-on');
+      poses.get(current)!.classList.remove('is-on');
+      current = dir;
+    };
+
+    // Aim at the nearest nav link / CTA when the pointer approaches one, else at the pointer.
+    const aimPoint = (p: { x: number; y: number }) => {
+      let best = p, bestDist = TARGET_RADIUS;
+      for (const el of targets) {
+        const r = el.getBoundingClientRect();
+        const dist = Math.hypot(Math.max(r.left - p.x, 0, p.x - r.right), Math.max(r.top - p.y, 0, p.y - r.bottom));
+        if (dist < bestDist) { bestDist = dist; best = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+      }
+      return best;
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+      const r = root.getBoundingClientRect();
+      const hx = r.left + r.width / 2, hy = r.top + r.height * headY;
+      let tx = 0, ty = 0;
+      if (pointer && now - lastMove < IDLE_MS) {
+        const a = aimPoint(pointer);
+        // normalise by the larger viewport side so sectors feel the same on any screen
+        const s = Math.max(innerWidth, innerHeight);
+        const nx = (a.x - hx) / s, ny = (a.y - hy) / s;
+        show(resolveDirection(nx * 2.2, ny * 2.2, current));
+        tx = Math.max(-1, Math.min(1, nx * 2)) * PARALLAX;
+        ty = Math.max(-1, Math.min(1, ny * 2)) * PARALLAX * 0.6;
+      } else {
+        show('center');
+      }
+      px += (tx - px) * 0.08; py += (ty - py) * 0.08;
+      stage.style.setProperty('--px', `${px.toFixed(2)}px`);
+      stage.style.setProperty('--py', `${py.toFixed(2)}px`);
+      const settling = Math.abs(tx - px) > 0.05 || Math.abs(ty - py) > 0.05;
+      if (visible && (settling || (pointer && now - lastMove < IDLE_MS + 50))) schedule();
+    };
+    const schedule = () => { if (!raf && ready) raf = requestAnimationFrame(tick); };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      pointer = { x: e.clientX, y: e.clientY }; lastMove = performance.now(); schedule();
+    };
+    const onLeave = () => { pointer = null; schedule(); };
+
+    const enable = () => {
+      if (reduced.matches || !finePointer.matches) return;
+      addEventListener('pointermove', onMove, { passive: true });
+      document.documentElement.addEventListener('pointerleave', onLeave);
+      addEventListener('blur', onLeave);
+      new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting;
+        if (!visible) { pointer = null; show('center'); px = py = 0; stage.style.setProperty('--px', '0px'); stage.style.setProperty('--py', '0px'); }
+        else schedule();
+      }).observe(root);
+      ready = true;
+    };
+
+    // Preload + decode every pose before enabling interaction (no flicker on first switch).
+    Promise.all(DIRECTIONS.map((d) => {
+      const img = poses.get(d)!;
+      return (img.complete ? Promise.resolve() : new Promise((res) => img.addEventListener('load', res, { once: true })))
+        .then(() => img.decode().catch(() => {}));
+    })).then(enable);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-ic]').forEach(init);
+</script>
