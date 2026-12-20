@@ -53,6 +53,12 @@ export const projects = [
       'Server-driven catalogue with multi-attribute filters, infinite scroll, SKU variant switching and deep-link sharing',
       'Dio interceptors with 401 handling, offline recovery, forced updates, PDF invoices, Razorpay and in-app notifications',
     ],
+    screens: [
+      { src: 'aastha/home', caption: 'Home with live gold & silver rates' },
+      { src: 'aastha/categories', caption: 'Category browsing' },
+      { src: 'aastha/featured', caption: 'Featured collections & products' },
+      { src: 'aastha/product', caption: 'Product detail & add to cart' },
+    ],
   },
   {
     slug: 'xpence-ai', tint: '#1b2420', title: 'Xpence AI', category: 'Smart Personal Finance App', tags: ['Flutter', 'AI', 'FinTech'],
