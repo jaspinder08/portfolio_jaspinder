@@ -1,0 +1,178 @@
+---
+/**
+ * Terminal: a small command-line way to explore the portfolio. Opens as a dialog from any
+ * [data-terminal-open] control or the ` key. All output is built from src/data/content.ts.
+ */
+import { profile, projects, experience, educationList, skills } from '../data/content';
+const data = JSON.stringify({
+  name: profile.name, role: profile.role, intro: profile.intro, location: profile.location,
+  email: profile.email, phone: profile.phone, linkedin: profile.linkedin, github: profile.github,
+  whatsapp: profile.whatsapp, resume: profile.resume,
+  projects: projects.map((p) => ({ slug: p.slug, title: p.title, category: p.category, summary: p.summary, stack: p.stack })),
+  experience: experience.map((e) => ({ role: e.role, company: e.company, period: e.period, desc: e.desc })),
+  education: educationList,
+  skills: skills.map((s) => ({ title: s.title, items: s.items.map((i) => i.name) })),
+});
+const chips = ['whoami', 'skills', 'projects', 'experience', 'contact', 'help', 'clear'];
+---
+<dialog class="term" aria-label="Developer terminal" data-term={data}>
+  <div class="t-win">
+    <header class="t-bar">
+      <span class="t-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="t-title mono">jaspinder@portfolio ~</span>
+      <button type="button" class="t-x" data-term-close aria-label="Close terminal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div class="t-out mono" role="log" aria-live="polite" tabindex="-1"></div>
+    <form class="t-in mono" autocomplete="off">
+      <label for="t-cmd" class="t-ps">visitor@portfolio:~$</label>
+      <input id="t-cmd" name="cmd" spellcheck="false" autocapitalize="off" enterkeyhint="send" aria-describedby="t-hint" />
+    </form>
+    <div class="t-chips">
+      {chips.map((c) => <button type="button" class="mono" data-cmd={c}>{c}</button>)}
+    </div>
+    <p id="t-hint" class="t-hint">Type <kbd>help</kbd> for commands. <kbd>Tab</kbd> completes, <kbd>↑</kbd> <kbd>↓</kbd> recall, <kbd>Esc</kbd> closes.</p>
+  </div>
+</dialog>
+
+<style>
+  .term { padding: 0; border: 0; background: transparent; color: var(--text); width: min(760px, calc(100vw - 24px)); max-height: min(620px, calc(100dvh - 24px)); margin: auto; overflow: visible; }
+  .term::backdrop { background: rgba(5, 3, 4, .62); backdrop-filter: blur(3px); }
+  .term[open] { animation: t-in .22s ease-out; }
+  @keyframes t-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+  .t-win { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; height: min(560px, calc(100dvh - 24px)); border: 1px solid rgba(230, 205, 180, .18); border-radius: 14px; background: #110c0e; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
+  .mono { font-family: var(--mono); }
+  .t-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 10px 12px; background: #1b1316; border-bottom: 1px solid rgba(230, 205, 180, .1); }
+  .t-dots { display: flex; gap: 7px; }
+  .t-dots i { width: 11px; height: 11px; border-radius: 50%; background: #c96b6b; }
+  .t-dots i:nth-child(2) { background: #d7b46a; } .t-dots i:nth-child(3) { background: #7fbf8e; }
+  .t-title { font-size: 13px; color: #cdbfb6; }
+  .t-x { justify-self: end; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #cdbfb6; cursor: pointer; }
+  .t-x:hover, .t-x:focus-visible { border-color: var(--rose); color: var(--text); outline: none; }
+  .t-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .t-out { overflow-y: auto; padding: 16px 18px 8px; font-size: 14px; line-height: 1.6; color: #e2d6cd; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .t-out:focus { outline: none; }
+  .t-out :global(.c) { color: #8fcf9c; }
+  .t-out :global(.k) { color: var(--rose); }
+  .t-out :global(.m) { color: #a89990; }
+  .t-out :global(.e) { color: #e39a9a; }
+  .t-out :global(a) { color: var(--sand); text-decoration: underline; text-underline-offset: 3px; }
+  .t-out :global(a:hover) { color: var(--text); }
+  .t-out :global(.blk) { margin-bottom: 10px; }
+  .t-in { display: flex; align-items: center; gap: 10px; margin: 6px 14px 0; padding: 0 14px; height: 46px; border: 1px solid rgba(230, 205, 180, .18); border-radius: 10px; background: #0c0809; }
+  .t-in:focus-within { border-color: var(--rose); }
+  .t-ps { color: #8fcf9c; font-size: 13.5px; white-space: nowrap; }
+  .t-in input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 15px; outline: none; caret-color: var(--rose); }
+  .t-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px 4px; }
+  .t-chips button { padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(230, 205, 180, .18); background: transparent; color: #e2d6cd; font-size: 13px; cursor: pointer; transition: border-color .2s; }
+  .t-chips button:hover, .t-chips button:focus-visible { border-color: var(--rose); outline: none; }
+  .t-hint { padding: 4px 16px 12px; font-size: 12.5px; color: #a89990; }
+  .t-hint kbd { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border: 1px solid rgba(230, 205, 180, .2); border-radius: 4px; }
+  @media (max-width: 560px) {
+    .t-ps { display: none; }
+    .t-in::before { content: '$'; color: #8fcf9c; }
+    .t-out { font-size: 13px; }
+    .t-hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .term[open] { animation: none; } }
+</style>
+
+<script>
+  type Data = {
+    name: string; role: string; intro: string; location: string; email: string; phone: string;
+    linkedin: string; github: string; whatsapp: string; resume: string;
+    projects: { slug: string; title: string; category: string; summary: string; stack: string[] }[];
+    experience: { role: string; company: string; period: string; desc: string }[];
+    education: { degree: string; school: string; period: string }[];
+    skills: { title: string; items: string[] }[];
+  };
+  const dlg = document.querySelector<HTMLDialogElement>('dialog.term');
+  if (dlg) {
+    const d = JSON.parse(dlg.dataset.term!) as Data;
+    const out = dlg.querySelector<HTMLElement>('.t-out')!;
+    const form = dlg.querySelector<HTMLFormElement>('.t-in')!;
+    const input = form.querySelector<HTMLInputElement>('input')!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const link = (href: string, text: string, ext = true) => `<a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(text)}</a>`;
+    const history: string[] = []; let hi = 0, opener: HTMLElement | null = null, greeted = false;
+
+    const cmds: Record<string, { help: string; run: (args: string[]) => string }> = {
+      help: { help: 'list available commands', run: () =>
+        Object.entries(cmds).map(([k, v]) => `<span class="k">${k.padEnd(11)}</span><span class="m">${v.help}</span>`).join('\n') },
+      whoami: { help: 'who I am', run: () => `${esc(d.name)}\n${esc(d.role)}\n<span class="m">${esc(d.intro)}</span>\n<span class="m">${esc(d.location)}</span>` },
+      skills: { help: 'technical expertise by domain', run: () =>
+        d.skills.map((s) => `<span class="k">${esc(s.title)}</span>\n  ${s.items.map(esc).join(' · ')}`).join('\n') },
+      projects: { help: 'featured projects (try: open inckt)', run: () =>
+        d.projects.map((p, i) => `<span class="m">${String(i + 1).padStart(2, '0')}</span> <span class="k">${esc(p.slug.padEnd(13))}</span>${esc(p.title)}: ${esc(p.summary)}\n   <span class="m">${p.stack.map(esc).join(' · ')}</span>`).join('\n') + `\n\n<span class="m">Type</span> open &lt;name&gt; <span class="m">to read a case study.</span>` },
+      open: { help: 'open a case study, e.g. open aastha', run: (a) => {
+        const q = (a[0] || '').toLowerCase();
+        const p = d.projects.find((x) => x.slug === q || x.title.toLowerCase().replace(/\s+/g, '-') === q || x.slug.startsWith(q) && q.length > 1);
+        if (!p) return `<span class="e">usage: open &lt;${d.projects.map((x) => x.slug).join('|')}&gt;</span>`;
+        setTimeout(() => { location.href = `/work/${p.slug}`; }, 350);
+        return `<span class="m">Opening</span> ${esc(p.title)} <span class="m">case study…</span>`;
+      } },
+      experience: { help: 'work history', run: () =>
+        d.experience.map((e) => `<span class="k">${esc(e.period)}</span>\n${esc(e.role)} <span class="m">@ ${esc(e.company)}</span>\n  ${esc(e.desc)}`).join('\n\n') },
+      education: { help: 'degrees', run: () => d.education.map((e) => `<span class="k">${esc(e.period)}</span>  ${esc(e.degree)}\n             <span class="m">${esc(e.school)}</span>`).join('\n') },
+      contact: { help: 'ways to reach me', run: () => [
+        `<span class="k">email    </span>${link(`mailto:${d.email}`, d.email, false)}`,
+        `<span class="k">linkedin </span>${link(d.linkedin, 'jaspinder-kaur-bahara')}`,
+        `<span class="k">github   </span>${link(d.github, '@jaspinder08')}`,
+        `<span class="k">whatsapp </span>${link(d.whatsapp, d.phone)}`].join('\n') },
+      resume: { help: 'download my résumé', run: () => {
+        const a = document.createElement('a'); a.href = d.resume; a.download = ''; a.click();
+        return `<span class="m">Downloading</span> ${link(d.resume, 'résumé (PDF)', false)}`;
+      } },
+      hire: { help: 'start a project enquiry', run: () => {
+        setTimeout(() => { dlg.close(); document.getElementById('open-enquiry')?.click() ?? (location.href = '/#contact'); }, 350);
+        return `<span class="m">Opening the project enquiry form…</span>`;
+      } },
+      clear: { help: 'clear the screen', run: () => { out.innerHTML = ''; return ''; } },
+      exit: { help: 'close the terminal', run: () => { setTimeout(() => dlg.close(), 150); return '<span class="m">bye 👋</span>'; } },
+    };
+    const aliases: Record<string, string> = { ls: 'projects', about: 'whoami', cv: 'resume', cls: 'clear', quit: 'exit', '?': 'help', work: 'projects', jobs: 'experience', email: 'contact' };
+
+    const print = (html: string) => { if (!html) return; const div = document.createElement('div'); div.className = 'blk'; div.innerHTML = html; out.append(div); out.scrollTop = out.scrollHeight; };
+    const run = (raw: string) => {
+      const line = raw.trim(); if (!line) return;
+      history.push(line); hi = history.length;
+      const [name0, ...args] = line.split(/\s+/); const name = name0.toLowerCase();
+      const key = cmds[name] ? name : aliases[name];
+      if (key !== 'clear') print(`<span class="c">visitor@portfolio:~$</span> ${esc(line)}`);
+      if (name === 'sudo') return print(`<span class="e">Permission denied.</span> <span class="m">Nice try. Try</span> hire <span class="m">instead.</span>`);
+      if (!key) return print(`<span class="e">command not found: ${esc(name)}</span> <span class="m">· type</span> help`);
+      print(cmds[key].run(args));
+    };
+
+    const open = (el?: HTMLElement | null) => {
+      opener = el ?? (document.activeElement as HTMLElement);
+      if (!dlg.open) dlg.showModal();
+      if (!greeted) { greeted = true; print(`<span class="m">Welcome! Explore ${esc(d.name)}'s portfolio from the command line.</span>`); run('whoami'); }
+      input.focus();
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); run(input.value); input.value = ''; });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' && history.length) { e.preventDefault(); hi = Math.max(0, hi - 1); input.value = history[hi]; }
+      else if (e.key === 'ArrowDown' && history.length) { e.preventDefault(); hi = Math.min(history.length, hi + 1); input.value = history[hi] ?? ''; }
+      else if (e.key === 'Tab') {
+        const v = input.value.toLowerCase(); if (!v) return;
+        e.preventDefault();
+        const [c, a] = v.split(/\s+/);
+        if (a !== undefined) { const m = d.projects.map((p) => p.slug).filter((s) => s.startsWith(a)); if (m.length === 1) input.value = `${c} ${m[0]}`; else if (m.length) print(`<span class="m">${m.join('  ')}</span>`); return; }
+        const m = Object.keys(cmds).filter((k) => k.startsWith(v)); if (m.length === 1) input.value = m[0] + (m[0] === 'open' ? ' ' : ''); else if (m.length) print(`<span class="m">${m.join('  ')}</span>`);
+      } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); out.innerHTML = ''; }
+    });
+    dlg.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach((b) => b.addEventListener('click', () => { run(b.dataset.cmd!); input.focus(); }));
+    dlg.querySelector('[data-term-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => opener?.focus?.());
+    out.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('a') && !getSelection()?.toString()) input.focus(); });
+
+    document.querySelectorAll<HTMLElement>('[data-terminal-open]').forEach((b) => b.addEventListener('click', () => open(b)));
+    addEventListener('keydown', (e) => {
+      const t = e.target as HTMLElement;
+      if (e.key === '`' && !dlg.open && !e.metaKey && !e.ctrlKey && !t.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); open(); }
+    });
+  }
+</script>

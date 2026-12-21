@@ -1,0 +1,122 @@
+---
+/**
+ * Walkthrough: an interactive app tour for a case study. A phone shows the
+ * current screen; numbered steps (or prev/next, arrow keys, swipe) switch it.
+ * Clicking the phone opens the full-screen <PreviewDialog> on that screen.
+ */
+interface Screen { src: string; caption: string }
+interface Props { title: string; screens: Screen[]; web?: boolean }
+const { title, screens, web = false } = Astro.props;
+const gallery = JSON.stringify({ title, web, screens: screens.map((s) => ({ src: `/projects/${s.src}.webp`, caption: s.caption })) });
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section class:list={["wt", { web }]} data-wt aria-label={`${title} {web ? 'website' : 'app'} walkthrough`}>
+  <div class="wt-stage" data-tilt>
+    <div class="wt-tilt">
+      <button type="button" class="wt-phone" data-preview={gallery} data-index="0" aria-label={`Open full-screen preview: ${screens[0].caption}`}>
+        {screens.map((s, k) => (
+          <img src={`/projects/${s.src}.webp`} alt={k === 0 ? `${title}: ${s.caption}` : ''} width={web ? 1600 : 600} height={web ? 883 : 1300}
+            loading={k < 2 ? 'eager' : 'lazy'} decoding="async" class:list={{ on: k === 0 }} data-k={k} draggable="false" />
+        ))}
+      </button>
+    </div>
+  </div>
+  <div class="wt-side">
+    <div class="wt-top">
+      <h2 class="mono wt-label">{web ? 'Website' : 'App'} walkthrough</h2>
+      <p class="mono wt-count" aria-live="polite">{pad(1)} / {pad(screens.length)}</p>
+    </div>
+    <ol class="wt-steps">
+      {screens.map((s, k) => (
+        <li><button type="button" data-step={k} aria-current={k === 0 ? 'step' : undefined}>
+          <span class="mono n">{pad(k + 1)}</span><span>{s.caption}</span>
+        </button></li>
+      ))}
+    </ol>
+    <div class="wt-ctrl">
+      <button type="button" class="wt-btn" data-move="-1" aria-label="Previous screen" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+      <button type="button" class="wt-btn" data-move="1" aria-label="Next screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+      <span class="wt-tip">Click the phone for full screen</span>
+    </div>
+  </div>
+</section>
+
+<style>
+  .wt { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: clamp(28px, 5vw, 64px); align-items: center; margin-top: 56px; padding: clamp(22px, 3vw, 36px); border: 1px solid var(--line); border-radius: 16px; background: #130d0f; }
+  .wt-stage { perspective: 1200px; display: grid; place-items: center; }
+  .wt-tilt { width: 100%; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+  .wt-phone { all: unset; box-sizing: border-box; position: relative; display: block; width: 100%; aspect-ratio: 600 / 1300; border-radius: 30px; border: 6px solid #0b0809; outline: 1px solid rgba(230, 205, 180, .2); background: #0b0809; overflow: hidden; cursor: zoom-in; box-shadow: 0 24px 60px rgba(0, 0, 0, .5); transition: outline-color .3s; }
+  .wt-phone:hover, .wt-phone:focus-visible { outline-color: rgba(201, 139, 143, .8); }
+  .wt-phone img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+  .wt-phone img.on { opacity: 1; }
+  .wt-side { display: grid; gap: 18px; align-content: center; }
+  .wt-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .wt-label { color: var(--rose); text-transform: uppercase; letter-spacing: .08em; font-size: 12.5px; font-weight: 400; }
+  .wt-count { color: #b9aaa1; font-size: 13px; }
+  .wt-steps { list-style: none; display: grid; gap: 6px; }
+  .wt-steps button { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 14px; align-items: baseline; padding: 12px 14px; border-radius: 10px; border: 1px solid transparent; color: #cdbfb6; font-size: 16px; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+  .wt-steps button:hover { background: rgba(230, 205, 180, .04); color: var(--text); }
+  .wt-steps button:focus-visible { border-color: var(--rose); }
+  .wt-steps button[aria-current="step"] { background: rgba(201, 139, 143, .1); border-color: rgba(201, 139, 143, .35); color: var(--text); }
+  .wt-steps .n { color: #a89990; font-size: 12.5px; }
+  .wt-steps button[aria-current="step"] .n { color: var(--rose); }
+  .wt-ctrl { display: flex; gap: 10px; align-items: center; }
+  .wt-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 1px solid rgba(230, 205, 180, .2); background: transparent; color: var(--text); cursor: pointer; transition: border-color .2s; }
+  .wt-btn:hover, .wt-btn:focus-visible { border-color: var(--rose); outline: none; }
+  .wt-btn:disabled { opacity: .3; cursor: default; }
+  .wt-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .wt-tip { color: #a89990; font-size: 13.5px; margin-left: 6px; }
+  .wt.web { grid-template-columns: 1fr; }
+  .wt.web .wt-phone { aspect-ratio: 1600 / 883; border-radius: 12px; border-width: 4px; }
+  @media (max-width: 760px) {
+    .wt { grid-template-columns: 1fr; }
+    .wt-stage { max-width: 260px; justify-self: center; width: 100%; }
+    .wt-steps { display: flex; overflow-x: auto; gap: 8px; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+    .wt-steps li { flex: 0 0 auto; scroll-snap-align: start; }
+    .wt-steps button { width: auto; white-space: nowrap; border-color: var(--line); font-size: 14.5px; }
+    .wt-tip { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .wt-tilt, .wt-phone img { transition: none; } .wt-tilt { transform: none; } }
+</style>
+
+<script>
+  import { initTilt } from '../scripts/tilt';
+  initTilt(10, 6);
+  document.querySelectorAll<HTMLElement>('[data-wt]').forEach((root) => {
+    const imgs = [...root.querySelectorAll<HTMLImageElement>('.wt-phone img')];
+    const steps = [...root.querySelectorAll<HTMLButtonElement>('[data-step]')];
+    const phone = root.querySelector<HTMLButtonElement>('.wt-phone')!;
+    const count = root.querySelector<HTMLElement>('.wt-count')!;
+    const [prev, next] = root.querySelectorAll<HTMLButtonElement>('[data-move]');
+    const caps = steps.map((b) => b.lastElementChild!.textContent || '');
+    const title = root.getAttribute('aria-label')!.replace(' app walkthrough', '');
+    const pad = (n: number) => String(n).padStart(2, '0');
+    let i = 0;
+    const go = (k: number) => {
+      if (k < 0 || k >= imgs.length) return;
+      imgs[i].classList.remove('on'); imgs[i].alt = '';
+      steps[i].removeAttribute('aria-current');
+      i = k;
+      if (imgs[i].loading === 'lazy') imgs[i].loading = 'eager';
+      imgs[i].classList.add('on'); imgs[i].alt = `${title}: ${caps[i]}`;
+      steps[i].setAttribute('aria-current', 'step');
+      steps[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      phone.dataset.index = String(i);
+      phone.setAttribute('aria-label', `Open full-screen preview: ${caps[i]}`);
+      count.textContent = `${pad(i + 1)} / ${pad(imgs.length)}`;
+      prev.disabled = i === 0; next.disabled = i === imgs.length - 1;
+      if (imgs[i + 1]) imgs[i + 1].loading = 'eager';
+    };
+    steps.forEach((b, k) => b.addEventListener('click', () => go(k)));
+    prev.addEventListener('click', () => go(i - 1));
+    next.addEventListener('click', () => go(i + 1));
+    root.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement).closest('dialog')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); go(i + 1); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); go(i - 1); }
+    });
+    let sx = 0;
+    phone.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    phone.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) { e.preventDefault(); go(i + (dx < 0 ? 1 : -1)); } });
+  });
+</script>

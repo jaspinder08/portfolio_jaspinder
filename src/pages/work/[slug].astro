@@ -2,6 +2,11 @@
 import Base from '../../layouts/Base.astro';
 import { profile, projects } from '../../data/content';
 import { ui } from '../../lib/icons';
+import Walkthrough from '../../components/Walkthrough.astro';
+import PreviewDialog from '../../components/PreviewDialog.astro';
+import Terminal from '../../components/Terminal.astro';
+import CommandPalette from '../../components/CommandPalette.astro';
+import Assistant from '../../components/Assistant.astro';
 import { existsSync } from 'node:fs';
 
 export function getStaticPaths() {
@@ -17,7 +22,8 @@ const img = ['webp', 'png', 'jpg'].map((e) => `/projects/${p.slug}.${e}`).find((
   <header class="nav">
     <div class="wrap nav-in">
       <a href="/#work" class="back"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.back} /> All projects</a>
-      <a href="/#contact" class="nav-cta">Contact</a>
+      <span class="nav-r"><a href="/" aria-label="Home"><img src="/logo.svg" alt="" width="30" height="30" /></a><button type="button" class="k-btn" data-palette-open aria-label="Open command palette" title="Search portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><kbd><span data-mod-key>⌘</span>K</kbd></button>
+        <button type="button" class="term-btn" data-terminal-open aria-label="Open developer terminal" title="Developer terminal ( ` )"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg></button><a href="/#contact" class="nav-cta">Contact</a></span>
     </div>
   </header>
 
@@ -27,18 +33,13 @@ const img = ['webp', 'png', 'jpg'].map((e) => `/projects/${p.slug}.${e}`).find((
     <p class="cat">{p.category}</p>
     <ul class="chips">{p.tags.map((t) => <li class="mono">{t}</li>)}</ul>
 
-    <div class="shot" style={`--tint:${p.tint}`}>
-      {img ? <img src={img} alt={`${p.title} app mockup`} decoding="async" /> : <span class="shot-empty mono">mockup / {p.slug}</span>}
-    </div>
-
-    {p.screens && (
-      <section class="screens" aria-label="App screens">
-        <h2 class="mono label">Screens</h2>
-        <ul>{p.screens.map((sc) => (
-          <li><figure><img src={`/projects/${sc.src}.webp`} alt={`${p.title}: ${sc.caption}`} width="600" height="1300" loading="lazy" decoding="async" /><figcaption>{sc.caption}</figcaption></figure></li>
-        ))}</ul>
-      </section>
-    )}
+    {p.screens && p.screens.length > 0
+      ? <Walkthrough title={p.title} screens={p.screens} web={p.kind === 'web'} />
+      : (
+        <div class="shot" style={`--tint:${p.tint}`}>
+          {img ? <img src={img} alt={`${p.title} screens`} decoding="async" /> : <span class="shot-empty mono">screens coming soon</span>}
+        </div>
+      )}
 
     <div class="body">
       <section>
@@ -58,6 +59,10 @@ const img = ['webp', 'png', 'jpg'].map((e) => `/projects/${p.slug}.${e}`).find((
       <span class="next-t">{next.title} <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></span>
     </a>
   </main>
+  <PreviewDialog />
+  <Terminal />
+  <CommandPalette />
+  <Assistant />
 </Base>
 
 <style>
@@ -68,6 +73,16 @@ const img = ['webp', 'png', 'jpg'].map((e) => `/projects/${p.slug}.${e}`).find((
   .nav-in { display: flex; justify-content: space-between; align-items: center; height: 64px; font-size: 14px; }
   .back { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); transition: color .2s; }
   .back:hover { color: var(--text); }
+  .nav-r { display: flex; gap: 14px; align-items: center; }
+  .nav-r img { display: block; }
+  .k-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border-radius: 10px; border: 1px solid rgba(230,205,180,.2); background: transparent; color: #cdbfb6; font: inherit; cursor: pointer; transition: border-color .2s, color .2s; }
+  .k-btn:hover, .k-btn:focus-visible { border-color: var(--rose); color: var(--text); outline: none; }
+  .k-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+  .k-btn kbd { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border: 1px solid rgba(230,205,180,.2); border-radius: 5px; }
+  @media (max-width: 720px) { .k-btn kbd { display: none; } .k-btn { width: 40px; padding: 0; justify-content: center; } }
+  .term-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(230,205,180,.2); background: transparent; color: #e2d6cd; cursor: pointer; transition: border-color .2s, color .2s; }
+  .term-btn:hover, .term-btn:focus-visible { border-color: var(--rose); color: var(--text); outline: none; }
+  .term-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .nav-cta { border: 1px solid var(--line); padding: 7px 14px; border-radius: 8px; }
   .nav-cta:hover { border-color: var(--rose); }
   .cs { padding-top: clamp(48px, 7vw, 88px); padding-bottom: 80px; }

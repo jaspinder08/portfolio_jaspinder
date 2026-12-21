@@ -1,0 +1,97 @@
+---
+/**
+ * Preloader: a once-per-session intro for the home page (about 2 s), then a curtain
+ * reveal into the hero. Shown only when the inline head script (PreloaderGate) adds
+ * html.pl-on: first visit this session, no #anchor in the URL, motion allowed.
+ * Without JS it never shows; if anything stalls, a CSS timer hides it after 6 s.
+ */
+const lines = ['Initializing portfolio...', 'Loading projects...', 'Preparing experience...', 'Ready to explore.'];
+---
+<div class="pl" aria-hidden="true">
+  <div class="pl-in">
+    <svg class="pl-logo" viewBox="0 0 32 32" fill="none">
+      <rect x=".75" y=".75" width="30.5" height="30.5" rx="8" fill="#1a1114" stroke="#5a1a24" stroke-width="1.5" />
+      <g stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M13.5 8.5v10.25a3.75 3.75 0 0 1-7.5 0" stroke="#efe6df" />
+        <path d="M18.5 8.5v15M25.5 8.5l-7 8.25M21 14l4.75 9.5" stroke="#c98b8f" />
+      </g>
+    </svg>
+    <p class="pl-hello">HELLO, WORLD.</p>
+    <ol class="pl-log">
+      {lines.map((l, k) => <li style={`--k:${k}`}><span class="pl-ok">{k === lines.length - 1 ? '✓' : '>'}</span>{l}</li>)}
+    </ol>
+    <div class="pl-bar"><span></span></div>
+    <p class="pl-name">Jaspinder Kaur Bahara</p>
+  </div>
+</div>
+
+<style is:global>
+  .pl { display: none; }
+  html.pl-on { overflow: hidden; }
+  html.pl-on .pl {
+    display: grid; place-items: center; position: fixed; inset: 0; z-index: 1000;
+    background: radial-gradient(ellipse at 50% 40%, #1a1013 0%, var(--bg) 65%);
+    transition: transform .8s cubic-bezier(.76, 0, .24, 1);
+    animation: pl-fail 0s 6s forwards; /* safety net if JS never finishes */
+  }
+  html.pl-on body { animation: pl-unlock 0s 6s forwards; }
+  html.pl-out .pl { transform: translateY(-100%); }
+  @keyframes pl-fail { to { visibility: hidden; opacity: 0; pointer-events: none; } }
+  @keyframes pl-unlock { to { overflow: auto; } }
+
+  .pl-in { display: grid; justify-items: center; gap: 14px; width: min(300px, 80vw); transition: opacity .4s, transform .8s cubic-bezier(.76, 0, .24, 1); }
+  html.pl-out .pl-in { opacity: 0; transform: translateY(-40px); }
+  .pl-logo { width: 58px; height: 58px; margin-bottom: 6px; animation: pl-pop .6s cubic-bezier(.2, .7, .2, 1) both; }
+  .pl-hello { font-family: var(--mono); font-size: 11.5px; letter-spacing: .22em; color: var(--rose); animation: pl-fade .5s .25s both; }
+  .pl-log { list-style: none; display: grid; gap: 3px; width: 100%; min-height: calc(4 * 1.6em); font-family: var(--mono); font-size: 12px; color: #a89990; }
+  .pl-log li { display: flex; gap: 8px; animation: pl-line .35s calc(.45s + var(--k) * .3s) both; }
+  .pl-log li:last-child { color: var(--text); }
+  .pl-ok { color: var(--wine-2); }
+  .pl-log li:last-child .pl-ok { color: #8fcf9c; }
+  .pl-bar { width: 100%; height: 2px; border-radius: 2px; background: rgba(230, 205, 180, .1); overflow: hidden; margin-top: 4px; }
+  .pl-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--wine), var(--wine-2) 70%, var(--rose)); transform-origin: left; animation: pl-bar 1.5s .3s cubic-bezier(.65, 0, .35, 1) both; }
+  .pl-name { font-family: var(--display); font-size: 17px; font-weight: 500; letter-spacing: .01em; color: var(--text); margin-top: 6px; animation: pl-blur .6s 1.15s cubic-bezier(.2, .7, .2, 1) both; }
+
+  @keyframes pl-pop { from { opacity: 0; transform: scale(.82); } }
+  @keyframes pl-fade { from { opacity: 0; } }
+  @keyframes pl-line { from { opacity: 0; transform: translateY(4px); } }
+  @keyframes pl-bar { from { transform: scaleX(0); } }
+  @keyframes pl-blur { from { opacity: 0; filter: blur(8px); letter-spacing: .08em; } }
+
+  /* Hero: hidden behind the curtain, then staggered in as it lifts */
+  html.pl-on .hero-copy, html.pl-intro .hero-copy { animation: none; }
+  html.pl-on .hero-copy > *, html.pl-on .hero-visual { opacity: 0; }
+  html.pl-intro .hero-copy > * { animation: pl-up .8s cubic-bezier(.2, .7, .2, 1) both; }
+  html.pl-intro .hero-copy > :nth-child(1) { animation-delay: .15s; }
+  html.pl-intro .hero-copy > :nth-child(2) { animation-delay: .22s; }
+  html.pl-intro .hero-copy > :nth-child(3) { animation-delay: .3s; }
+  html.pl-intro .hero-copy > :nth-child(4) { animation-delay: .4s; }
+  html.pl-intro .hero-copy > :nth-child(5) { animation-delay: .5s; }
+  html.pl-intro .hero-copy > :nth-child(6) { animation-delay: .58s; }
+  html.pl-intro .hero-copy > :nth-child(n+7) { animation-delay: .66s; }
+  html.pl-intro .hero-visual { animation: pl-char 1s .25s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes pl-up { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes pl-char { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+</style>
+
+<script>
+  const html = document.documentElement;
+  const loader = document.querySelector<HTMLElement>('.pl');
+  if (html.classList.contains('pl-on') && loader) {
+    try { sessionStorage.setItem('jk-intro', '1'); } catch {}
+    const MIN = 2000, MAX = 3500; // intro length; never hold the site past MAX
+    const t0 = performance.now();
+    const loaded = new Promise<void>((r) => (document.readyState === 'complete' ? r() : addEventListener('load', () => r(), { once: true })));
+    const ready = Promise.all([loaded, document.fonts?.ready ?? Promise.resolve()]);
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      html.classList.add('pl-out', 'pl-intro');
+      setTimeout(() => { html.classList.remove('pl-on', 'pl-out'); loader.remove(); }, 850);
+    };
+    Promise.race([ready, new Promise((r) => setTimeout(r, MAX))]).then(() => {
+      setTimeout(finish, Math.max(0, MIN - (performance.now() - t0)));
+    });
+    setTimeout(finish, MAX + 200);
+  } else loader?.remove();
+</script>

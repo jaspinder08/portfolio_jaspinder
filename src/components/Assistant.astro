@@ -1,0 +1,143 @@
+---
+/**
+ * Assistant: a floating "Ask Jassi" chat that answers questions about my background.
+ * It works offline from src/data/content.ts with keyword-matched answers (no invented facts).
+ * To use an LLM later, replace answer() with a fetch to an API route, keeping this UI.
+ */
+import { profile, projects, experience, educationList, skills } from '../data/content';
+const data = JSON.stringify({
+  profile: { name: profile.name, role: profile.role, intro: profile.intro, location: profile.location, email: profile.email, linkedin: profile.linkedin, github: profile.github, whatsapp: profile.whatsapp, resume: profile.resume },
+  projects: projects.map((p) => ({ slug: p.slug, title: p.title, category: p.category, summary: p.summary, contribution: p.contribution, stack: p.stack, tags: p.tags, highlights: p.highlights ?? [] })),
+  experience: experience.map((e) => ({ role: e.role, company: e.company, period: e.period, desc: e.desc, points: e.points ?? [] })),
+  education: educationList,
+  skills: skills.map((s) => ({ title: s.title, items: s.items.map((i) => i.name) })),
+});
+const suggestions = ['What is your Flutter experience?', 'Tell me about Inckt.', 'Are you available for hiring?', 'What backend technologies do you use?'];
+---
+<div class="asst" data-asst={data}>
+  <button type="button" class="a-fab" aria-expanded="false" aria-controls="a-panel" aria-label="Ask Jassi, portfolio assistant">
+    <img src="/character/center.webp" alt="" width="40" height="40" />
+    <span class="a-fab-t">Ask Jassi</span>
+  </button>
+  <section class="a-panel" id="a-panel" aria-label="Ask Jassi, portfolio assistant" hidden>
+    <header class="a-head">
+      <img src="/character/smile.webp" alt="" width="44" height="44" onerror="this.src='/character/center.webp'" />
+      <div><p class="a-name">Ask Jassi</p><p class="a-sub">Portfolio assistant · answers from my résumé</p></div>
+      <button type="button" class="a-x" aria-label="Close assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+    </header>
+    <div class="a-log" role="log" aria-live="polite">
+      <p class="a-msg bot">Hi! I'm Jassi's portfolio assistant. Ask me about my projects, technical skills or professional experience.</p>
+      <div class="a-sugs">{suggestions.map((s) => <button type="button" data-q={s}>{s}</button>)}</div>
+    </div>
+    <form class="a-in" autocomplete="off">
+      <input name="q" placeholder="Ask about my experience…" aria-label="Your question" maxlength="200" />
+      <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 10 14M20 4l-6 16-4-6-6-4z" /></svg></button>
+    </form>
+  </section>
+</div>
+
+<style>
+  .asst { position: fixed; right: clamp(14px, 2.5vw, 28px); bottom: clamp(14px, 2.5vw, 28px); z-index: 60; }
+  .a-fab { display: flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px; border-radius: 99px; border: 1px solid rgba(201, 139, 143, .45); background: #1a1114; color: var(--text); font: inherit; font-size: 14.5px; cursor: pointer; box-shadow: 0 14px 40px rgba(0, 0, 0, .5); transition: transform .2s, border-color .2s; }
+  .a-fab:hover, .a-fab:focus-visible { transform: translateY(-2px); border-color: var(--rose); outline: none; }
+  .a-fab img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: #2a1d20; }
+  .a-panel { position: absolute; right: 0; bottom: 0; width: min(390px, calc(100vw - 28px)); height: min(580px, calc(100dvh - 28px)); display: grid; grid-template-rows: auto 1fr auto; border: 1px solid rgba(230, 205, 180, .18); border-radius: 16px; background: #140e10; box-shadow: 0 30px 80px rgba(0, 0, 0, .65); overflow: hidden; animation: a-in .2s ease-out; }
+  .a-panel[hidden] { display: none; }
+  @keyframes a-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+  .a-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px; border-bottom: 1px solid rgba(230, 205, 180, .12); }
+  .a-head img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: #2a1d20; border: 1px solid rgba(201, 139, 143, .4); }
+  .a-name { font-family: var(--display); font-weight: 500; font-size: 16.5px; }
+  .a-sub { color: #a89990; font-size: 12.5px; }
+  .a-x { margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #cdbfb6; cursor: pointer; }
+  .a-x:hover, .a-x:focus-visible { border-color: var(--rose); outline: none; }
+  .asst svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .a-log { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .a-log :global(.a-msg) { max-width: 88%; padding: 10px 13px; border-radius: 12px; font-size: 14.5px; line-height: 1.55; white-space: pre-line; }
+  .a-log :global(.a-msg.bot) { align-self: flex-start; background: #221a1d; color: #e6dad1; border-top-left-radius: 4px; }
+  .a-log :global(.a-msg.me) { align-self: flex-end; background: var(--wine); color: var(--text); border-top-right-radius: 4px; }
+  .a-log :global(.a-msg a) { color: var(--sand); text-decoration: underline; text-underline-offset: 3px; }
+  .a-log :global(.a-msg.typing) { color: #a89990; letter-spacing: 2px; }
+  .a-sugs { display: grid; gap: 7px; }
+  .a-sugs button { text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(230, 205, 180, .16); background: transparent; color: #e2d6cd; font: inherit; font-size: 13.5px; cursor: pointer; transition: border-color .2s; }
+  .a-sugs button:hover, .a-sugs button:focus-visible { border-color: var(--rose); outline: none; }
+  .a-in { display: flex; gap: 8px; padding: 12px; border-top: 1px solid rgba(230, 205, 180, .12); }
+  .a-in input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(230, 205, 180, .18); background: #0e0a0b; color: var(--text); font: inherit; font-size: 15px; outline: none; }
+  .a-in input:focus { border-color: var(--rose); }
+  .a-in button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--wine); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+  .a-in button:hover, .a-in button:focus-visible { background: var(--wine-2); outline: none; }
+  @media (max-width: 560px) { .a-fab-t { display: none; } .a-fab { padding: 4px; } }
+  @media (prefers-reduced-motion: reduce) { .a-panel { animation: none; } .a-fab { transition: none; } }
+</style>
+
+<script>
+  type P = { slug: string; title: string; category: string; summary: string; contribution: string; stack: string[]; tags: string[]; highlights: string[] };
+  type D = {
+    profile: Record<string, string>; projects: P[];
+    experience: { role: string; company: string; period: string; desc: string; points: string[] }[];
+    education: { degree: string; school: string; period: string }[];
+    skills: { title: string; items: string[] }[];
+  };
+  const root = document.querySelector<HTMLElement>('[data-asst]');
+  if (root) {
+    const d = JSON.parse(root.dataset.asst!) as D;
+    const fab = root.querySelector<HTMLButtonElement>('.a-fab')!;
+    const panel = root.querySelector<HTMLElement>('.a-panel')!;
+    const log = root.querySelector<HTMLElement>('.a-log')!;
+    const form = root.querySelector<HTMLFormElement>('.a-in')!;
+    const input = form.querySelector('input')!;
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const a = (href: string, t: string) => `<a href="${esc(href)}"${href.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`;
+    const pr = d.profile, job = d.experience[0];
+    const skill = (t: string) => d.skills.find((s) => s.title.toLowerCase().includes(t))?.items.join(', ') ?? '';
+    const projLine = (p: P) => `<b>${esc(p.title)}</b>: ${esc(p.summary)}`;
+
+    const intents: { re: RegExp; reply: (q: string) => string }[] = [
+      { re: /\b(hi|hello|hey|namaste)\b/, reply: () => 'Hi! Ask me about my projects, skills, experience or how to work with me.' },
+      { re: /avail|hir(e|ing)|open to|freelance|job|opportunit|work with/, reply: () =>
+        `Yes. I'm open to full-time software engineering roles and to freelance mobile and backend projects.\nEmail ${a(`mailto:${pr.email}`, pr.email)} or use ${a('/#contact', 'Discuss a Project')}.` },
+      { re: /flutter|dart|mobile|android|ios|cross.?platform/, reply: () =>
+        `I've built cross-platform apps with Flutter for 3+ years, currently as ${esc(job.role)} at ${esc(job.company)} (${esc(job.period)}).\nStack: ${esc(skill('mobile'))}; architecture: ${esc(skill('architecture'))}.\nFlutter projects here: ${d.projects.filter((p) => p.stack.concat(p.tags).includes('Flutter')).map((p) => a(`/work/${p.slug}`, p.title)).join(', ')}.` },
+      { re: /backend|server|api|python|fastapi|database|postgres|mongo|redis|websocket|firebase/, reply: () =>
+        `On the backend I use ${esc(skill('backend'))}.\nFor example, I built the FastAPI backend APIs for ${a('/work/inckt', 'Inckt')}.` },
+      { re: /architect|clean|mvvm|riverpod|bloc|getx|state/, reply: () => `I structure apps with ${esc(skill('architecture'))}.` },
+      { re: /devops|deploy|docker|ci|cd|release|play store|app store|azure|git\b/, reply: () =>
+        `For delivery I use ${esc(skill('devops'))}, and I own production builds, releases and deployment of client apps.` },
+      { re: /skill|tech|stack|tools?|languages?|expertise/, reply: () => d.skills.map((s) => `<b>${esc(s.title)}</b>: ${esc(s.items.join(', '))}`).join('\n') },
+      { re: /experience|career|company|work(ed)?\b|role|years/, reply: () =>
+        d.experience.map((e) => `<b>${esc(e.role)}</b>, ${esc(e.company)} (${esc(e.period)})\n${esc(e.desc)}`).join('\n\n') },
+      { re: /educat|degree|stud|college|universit|mca|b\.?sc/, reply: () => d.education.map((e) => `${esc(e.degree)}, ${esc(e.school)} (${esc(e.period)})`).join('\n') },
+      { re: /project|built|portfolio|apps?\b|case stud/, reply: () => d.projects.map(projLine).join('\n') + '\nAsk about any of them by name.' },
+      { re: /resume|résumé|cv\b/, reply: () => `You can ${a(pr.resume, 'download my résumé (PDF)')}.` },
+      { re: /contact|email|reach|linkedin|github|whatsapp|phone/, reply: () =>
+        `Email: ${a(`mailto:${pr.email}`, pr.email)}\nLinkedIn: ${a(pr.linkedin, 'profile')} · GitHub: ${a(pr.github, '@jaspinder08')} · ${a(pr.whatsapp, 'WhatsApp')}` },
+      { re: /where|location|based|city|remote|timezone/, reply: () => `${esc(pr.location)}.` },
+      { re: /who|about|yourself|introduc/, reply: () => `I'm ${esc(pr.name)}, ${esc(pr.role)}. ${esc(pr.intro)}` },
+    ];
+    const answer = (q: string): string => {
+      const s = q.toLowerCase();
+      const norm = s.replace(/[^a-z0-9]/g, '');
+      const p = d.projects.find((x) => norm.includes(x.slug.replace(/-/g, '')) || norm.includes(x.title.toLowerCase().replace(/[^a-z0-9]/g, '')));
+      if (p) return `${projLine(p)}\n<b>Category:</b> ${esc(p.category)}\n<b>My role:</b> ${esc(p.contribution)}\n<b>Stack:</b> ${esc(p.stack.join(', '))}` +
+        (p.highlights.length ? `\n${p.highlights.slice(0, 3).map((h) => `• ${esc(h)}`).join('\n')}` : '') + `\n${a(`/work/${p.slug}`, 'Read the case study →')}`;
+      const hit = intents.find((i) => i.re.test(s));
+      return hit ? hit.reply(s) : `I can only answer from my portfolio, and I don't have that. Try asking about my projects, skills or experience, or email ${a(`mailto:${pr.email}`, pr.email)}.`;
+    };
+
+    const add = (html: string, who: 'bot' | 'me') => { const m = document.createElement('p'); m.className = `a-msg ${who}`; m.innerHTML = html; log.append(m); log.scrollTop = log.scrollHeight; return m; };
+    const ask = (q: string) => {
+      q = q.trim(); if (!q) return;
+      add(esc(q), 'me');
+      const t = add('•••', 'bot'); t.classList.add('typing');
+      setTimeout(() => { t.classList.remove('typing'); t.innerHTML = answer(q); log.scrollTop = log.scrollHeight; }, 380);
+    };
+    const toggle = (open: boolean) => {
+      panel.hidden = !open; fab.hidden = open; fab.setAttribute('aria-expanded', String(open));
+      if (open) input.focus(); else fab.focus();
+    };
+    fab.addEventListener('click', () => toggle(true));
+    root.querySelector('.a-x')!.addEventListener('click', () => toggle(false));
+    panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); input.value = ''; });
+    root.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => b.addEventListener('click', () => { ask(b.dataset.q!); input.focus(); }));
+  }
+</script>
