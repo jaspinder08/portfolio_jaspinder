@@ -1,0 +1,123 @@
+---
+/**
+ * PreviewDialog: one full-screen app preview per page. Any element with
+ * data-preview='{"title","screens":[{src,caption}]}' and data-index opens it.
+ * Prev/next buttons, thumbnails, arrow keys and swipe switch screens; Esc closes.
+ */
+---
+<dialog class="pv" aria-labelledby="pv-title">
+  <div class="pv-in">
+    <header class="pv-head">
+      <p class="pv-title" id="pv-title"></p>
+      <p class="pv-count mono" aria-live="polite"></p>
+      <button type="button" class="pv-x" data-pv-close aria-label="Close preview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+    <div class="pv-stage">
+      <button type="button" class="pv-nav" data-pv-step="-1" aria-label="Previous screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+      <figure class="pv-phone">
+        <img class="pv-img" alt="" width="600" height="1300" />
+        <figcaption class="pv-cap"></figcaption>
+      </figure>
+      <button type="button" class="pv-nav" data-pv-step="1" aria-label="Next screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+    </div>
+    <ol class="pv-thumbs" aria-label="Screens"></ol>
+  </div>
+</dialog>
+
+<style>
+  .pv { padding: 0; border: 0; max-width: none; max-height: none; width: 100vw; height: 100dvh; background: rgba(10, 7, 8, .97); color: var(--text); }
+  .pv::backdrop { background: rgba(0, 0, 0, .6); }
+  .pv[open] { animation: pv-in .25s ease-out; }
+  @keyframes pv-in { from { opacity: 0; } }
+  .pv-in { height: 100%; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; padding: 16px clamp(12px, 3vw, 32px) 18px; }
+  .pv-head { display: flex; align-items: center; gap: 16px; }
+  .pv-title { font-family: var(--display); font-size: 18px; font-weight: 500; }
+  .pv-count { color: #b9aaa1; font-size: 13px; margin-right: auto; }
+  .pv svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pv-x, .pv-nav { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; border: 1px solid rgba(230, 205, 180, .2); background: rgba(23, 16, 18, .8); color: var(--text); cursor: pointer; transition: border-color .2s; }
+  .pv-x:hover, .pv-nav:hover, .pv-x:focus-visible, .pv-nav:focus-visible { border-color: var(--rose); outline: none; }
+  .pv-nav:disabled { opacity: .3; cursor: default; }
+  .pv-stage { min-height: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: clamp(8px, 3vw, 40px); }
+  .pv-phone { margin: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; overflow: hidden; }
+  .pv-img { flex: 0 1 auto; min-height: 0; height: calc(100dvh - 240px); width: auto; max-width: 100%; aspect-ratio: 600 / 1300; object-fit: contain; border-radius: 28px; border: 6px solid #0b0809; outline: 1px solid rgba(230, 205, 180, .2); background: #0b0809; transition: opacity .18s; }
+  .pv-img.swap { opacity: 0; }
+  .pv-cap { color: #e0d4cb; font-size: 15.5px; text-align: center; }
+  .pv-thumbs :global(li) { flex: none; }
+  .pv-thumbs { list-style: none; display: flex; gap: 8px; justify-content: center; overflow-x: auto; padding: 4px; }
+  .pv-thumbs :global(button) { all: unset; box-sizing: border-box; display: block; width: 44px; aspect-ratio: 600 / 1300; border-radius: 6px; overflow: hidden; border: 2px solid transparent; opacity: .55; cursor: pointer; transition: opacity .2s, border-color .2s; }
+  .pv-thumbs :global(button[aria-current="true"]) { opacity: 1; border-color: var(--rose); }
+  .pv-thumbs :global(button:hover), .pv-thumbs :global(button:focus-visible) { opacity: 1; }
+  .pv-thumbs :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .pv.web .pv-img { height: auto; width: min(100%, calc((100dvh - 240px) * 1600 / 883)); aspect-ratio: 1600 / 883; border-radius: 12px; border-width: 4px; }
+  .pv.web .pv-thumbs :global(button) { width: 88px; aspect-ratio: 1600 / 883; }
+  @media (max-width: 680px) {
+    .pv-stage { grid-template-columns: 1fr; }
+    .pv-nav { display: none; }
+    .pv-img { border-radius: 20px; border-width: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pv[open] { animation: none; } .pv-img { transition: none; } }
+</style>
+
+<script>
+  type Screen = { src: string; caption: string };
+  const dlg = document.querySelector<HTMLDialogElement>('dialog.pv');
+  if (dlg) {
+    const img = dlg.querySelector<HTMLImageElement>('.pv-img')!;
+    const cap = dlg.querySelector<HTMLElement>('.pv-cap')!;
+    const count = dlg.querySelector<HTMLElement>('.pv-count')!;
+    const title = dlg.querySelector<HTMLElement>('.pv-title')!;
+    const thumbs = dlg.querySelector<HTMLOListElement>('.pv-thumbs')!;
+    const [prev, next] = dlg.querySelectorAll<HTMLButtonElement>('.pv-nav');
+    let screens: Screen[] = [], i = 0, opener: HTMLElement | null = null;
+
+    const render = (animate = true) => {
+      const s = screens[i];
+      const set = () => { img.src = s.src; img.alt = `${title.textContent}: ${s.caption}`; img.classList.remove('swap'); };
+      if (animate && img.src) { img.classList.add('swap'); setTimeout(set, 140); } else set();
+      cap.textContent = s.caption;
+      count.textContent = `${i + 1} / ${screens.length}`;
+      prev.disabled = i === 0; next.disabled = i === screens.length - 1;
+      thumbs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
+      // preload neighbours
+      [i - 1, i + 1].forEach((k) => { if (screens[k]) new Image().src = screens[k].src; });
+    };
+    const go = (k: number) => { if (k < 0 || k >= screens.length || k === i) return; i = k; render(); };
+
+    const open = (el: HTMLElement) => {
+      const data = JSON.parse(el.dataset.preview!) as { title: string; web?: boolean; screens: Screen[] };
+      dlg.classList.toggle('web', !!data.web);
+      screens = data.screens; i = Number(el.dataset.index) || 0; opener = el;
+      title.textContent = data.title;
+      thumbs.innerHTML = '';
+      screens.forEach((s, k) => {
+        const li = document.createElement('li'); const b = document.createElement('button');
+        b.type = 'button'; b.setAttribute('aria-label', `Screen ${k + 1}: ${s.caption}`);
+        const t = document.createElement('img'); t.src = s.src; t.alt = ''; t.loading = 'lazy';
+        b.append(t); b.addEventListener('click', () => go(k)); li.append(b); thumbs.append(li);
+      });
+      img.removeAttribute('src');
+      render(false);
+      dlg.showModal();
+      document.documentElement.style.overflow = 'hidden';
+    };
+
+    document.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-preview]');
+      if (el) { e.preventDefault(); open(el); }
+    });
+    prev.addEventListener('click', () => go(i - 1));
+    next.addEventListener('click', () => go(i + 1));
+    dlg.querySelector('[data-pv-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+    });
+    let sx = 0;
+    dlg.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    dlg.addEventListener('touchend', (e) => { const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); });
+    dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; opener?.focus(); });
+  }
+</script>

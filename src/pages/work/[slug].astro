@@ -1,0 +1,117 @@
+---
+import Base from '../../layouts/Base.astro';
+import { profile, projects } from '../../data/content';
+import { ui } from '../../lib/icons';
+import Walkthrough from '../../components/Walkthrough.astro';
+import PreviewDialog from '../../components/PreviewDialog.astro';
+import Terminal from '../../components/Terminal.astro';
+import CommandPalette from '../../components/CommandPalette.astro';
+import Assistant from '../../components/Assistant.astro';
+import { existsSync } from 'node:fs';
+
+export function getStaticPaths() {
+  return projects.map((p, i) => ({ params: { slug: p.slug }, props: { i } }));
+}
+const { i } = Astro.props as { i: number };
+const p = projects[i];
+const next = projects[(i + 1) % projects.length];
+const pad = (n: number) => String(n).padStart(2, '0');
+const img = ['webp', 'png', 'jpg'].map((e) => `/projects/${p.slug}.${e}`).find((u) => existsSync(`public${u}`));
+---
+<Base title={`${p.title} · Case study · ${profile.name}`} description={p.overview}>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a href="/#work" class="back"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.back} /> All projects</a>
+      <span class="nav-r"><a href="/" aria-label="Home"><img src="/logo.svg" alt="" width="30" height="30" /></a><button type="button" class="k-btn" data-palette-open aria-label="Open command palette" title="Search portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><kbd><span data-mod-key>⌘</span>K</kbd></button>
+        <button type="button" class="term-btn" data-terminal-open aria-label="Open developer terminal" title="Developer terminal ( ` )"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg></button><a href="/#contact" class="nav-cta">Contact</a></span>
+    </div>
+  </header>
+
+  <main class="wrap cs">
+    <p class="mono idx">Case study {pad(i + 1)} / {pad(projects.length)}</p>
+    <h1 class="h1">{p.title}</h1>
+    <p class="cat">{p.category}</p>
+    <ul class="chips">{p.tags.map((t) => <li class="mono">{t}</li>)}</ul>
+
+    {p.screens && p.screens.length > 0
+      ? <Walkthrough title={p.title} screens={p.screens} web={p.kind === 'web'} />
+      : (
+        <div class="shot" style={`--tint:${p.tint}`}>
+          {img ? <img src={img} alt={`${p.title} screens`} decoding="async" /> : <span class="shot-empty mono">screens coming soon</span>}
+        </div>
+      )}
+
+    <div class="body">
+      <section>
+        <h2 class="mono label">Overview</h2>
+        <p class="lead">{p.overview}</p>
+      </section>
+      {p.highlights.length > 0 && (
+        <section>
+          <h2 class="mono label">What I built</h2>
+          <ul class="list">{p.highlights.map((h) => <li>{h}</li>)}</ul>
+        </section>
+      )}
+    </div>
+
+    <a class="next" href={`/work/${next.slug}`}>
+      <span class="mono label">Next project</span>
+      <span class="next-t">{next.title} <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></span>
+    </a>
+  </main>
+  <PreviewDialog />
+  <Terminal />
+  <CommandPalette />
+  <Assistant />
+</Base>
+
+<style>
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .nav { position: sticky; top: 0; z-index: 10; background: rgba(15,10,11,.8); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .nav-in { display: flex; justify-content: space-between; align-items: center; height: 64px; font-size: 14px; }
+  .back { display: inline-flex; gap: 8px; align-items: center; color: var(--muted); transition: color .2s; }
+  .back:hover { color: var(--text); }
+  .nav-r { display: flex; gap: 14px; align-items: center; }
+  .nav-r img { display: block; }
+  .k-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px 0 12px; border-radius: 10px; border: 1px solid rgba(230,205,180,.2); background: transparent; color: #cdbfb6; font: inherit; cursor: pointer; transition: border-color .2s, color .2s; }
+  .k-btn:hover, .k-btn:focus-visible { border-color: var(--rose); color: var(--text); outline: none; }
+  .k-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+  .k-btn kbd { font-family: var(--mono); font-size: 11.5px; padding: 1px 5px; border: 1px solid rgba(230,205,180,.2); border-radius: 5px; }
+  @media (max-width: 720px) { .k-btn kbd { display: none; } .k-btn { width: 40px; padding: 0; justify-content: center; } }
+  .term-btn { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(230,205,180,.2); background: transparent; color: #e2d6cd; cursor: pointer; transition: border-color .2s, color .2s; }
+  .term-btn:hover, .term-btn:focus-visible { border-color: var(--rose); color: var(--text); outline: none; }
+  .term-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-cta { border: 1px solid var(--line); padding: 7px 14px; border-radius: 8px; }
+  .nav-cta:hover { border-color: var(--rose); }
+  .cs { padding-top: clamp(48px, 7vw, 88px); padding-bottom: 80px; }
+  .idx, .label { color: var(--rose); text-transform: uppercase; letter-spacing: .08em; font-weight: 400; }
+  .h1 { font-family: var(--display); font-weight: 500; font-size: clamp(40px, 6vw, 72px); letter-spacing: -.035em; line-height: 1.02; margin-top: 14px; }
+  .cat { color: #cdbfb6; font-size: 18px; margin-top: 10px; }
+  .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .chips li { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line); color: #d6c9c0; font-size: 11.5px; }
+  .shot { margin-top: 40px; aspect-ratio: 16/9; background: var(--tint); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; place-items: center; }
+  .shot img { width: 100%; height: 100%; object-fit: contain; }
+  .shot-empty { color: rgba(230,205,180,.3); border: 1px dashed rgba(230,205,180,.16); padding: 8px 14px; border-radius: 8px; }
+  .screens { margin-top: 56px; }
+  .screens ul { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; margin-top: 18px; }
+  .screens figure { margin: 0; display: grid; gap: 12px; }
+  .screens img { width: 100%; height: auto; border-radius: 22px; border: 6px solid #0c090a; outline: 1px solid var(--line); transition: transform .35s; }
+  .screens li:hover img { transform: translateY(-4px); }
+  .screens figcaption { color: #c4b6ad; font-size: 14px; }
+  @media (max-width: 680px) {
+    .screens ul { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 16px; margin-inline: calc(-1 * clamp(20px, 4vw, 40px)); padding-inline: clamp(20px, 4vw, 40px); padding-bottom: 8px; }
+    .screens li { flex: 0 0 62%; scroll-snap-align: start; }
+  }
+  .body { display: grid; gap: 40px; margin-top: 56px; max-width: 760px; }
+  .lead { font-size: 19px; line-height: 1.6; color: var(--text); margin-top: 12px; }
+  .list { list-style: none; display: grid; gap: 14px; margin-top: 16px; }
+  .list li { position: relative; padding-left: 22px; color: #d6c9c0; font-size: 16px; line-height: 1.6; }
+  .list li::before { content: ''; position: absolute; left: 0; top: .7em; width: 8px; height: 1px; background: var(--rose); }
+  .next { display: grid; gap: 8px; margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--line); }
+  .next-t { display: inline-flex; align-items: center; gap: 12px; font-family: var(--display); font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -.03em; transition: color .25s; }
+  .next-t svg { width: 26px; height: 26px; transition: transform .25s; }
+  .next:hover .next-t { color: var(--sand); }
+  .next:hover svg { transform: translateX(4px); }
+</style>

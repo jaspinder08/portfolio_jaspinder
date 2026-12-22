@@ -1,0 +1,173 @@
+---
+/**
+ * CommandPalette: Cmd/Ctrl + K (or any [data-palette-open]) opens a searchable list of
+ * quick actions, projects and links. ↑ ↓ move, Enter runs, Esc closes. Data from content.ts.
+ */
+import { profile, projects } from '../data/content';
+const onHome = Astro.url.pathname === '/';
+const sec = (id: string) => (onHome ? `#${id}` : `/#${id}`);
+const P = {
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/>',
+  folder: '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="m10.5 11.5-2 2 2 2M13.5 11.5l2 2-2 2"/>',
+  layers: '<path d="m12 4 8 4-8 4-8-4z"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4"/>',
+  case: '<rect x="3.5" y="7" width="17" height="12" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12h17"/>',
+  down: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
+  gh: '<path d="M9 19c-4 1.3-4-2-6-2.5M15 21v-3.4c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1-.3-3.4 1.3a11.6 11.6 0 0 0-6 0C6.8 2.9 5.8 3.2 5.8 3.2a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 4.4 9.6c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',
+  in: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-3.2a2.3 2.3 0 0 1 4.5 0V16M11.5 10.5V16"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  chat: '<path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7z"/>',
+  form: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/>',
+  term: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.2"/><path d="M11 17.5h2"/>',
+};
+type Item = { label: string; icon: string; href?: string; action?: string; hint?: string; ext?: boolean; dl?: boolean; keys?: string };
+const groups: { title: string; items: Item[] }[] = [
+  { title: 'Quick actions', items: [
+    { label: 'About me', icon: P.user, href: sec('home'), keys: 'home intro hero' },
+    { label: 'Explore projects', icon: P.folder, href: sec('work'), keys: 'work portfolio case studies' },
+    { label: 'Technical expertise', icon: P.layers, href: sec('expertise'), keys: 'skills stack tools' },
+    { label: 'Professional experience', icon: P.case, href: sec('experience'), keys: 'career jobs education' },
+    { label: 'Download résumé', icon: P.down, href: profile.resume, dl: true, keys: 'resume cv pdf' },
+    { label: 'Open developer terminal', icon: P.term, action: 'terminal', hint: '`', keys: 'cli console shell' },
+  ] },
+  { title: 'Projects', items: projects.map((p) => ({ label: p.title, icon: P.phone, href: `/work/${p.slug}`, hint: p.category, keys: `${p.slug} ${p.stack.join(' ')} ${p.tags?.join?.(' ') ?? ''}` })) },
+  { title: 'Contact', items: [
+    { label: 'Contact me', icon: P.mail, href: `mailto:${profile.email}`, hint: profile.email, keys: 'email hire' },
+    { label: 'Discuss a project', icon: P.form, action: 'enquiry', keys: 'enquiry form client hire' },
+    { label: 'View GitHub', icon: P.gh, href: profile.github, ext: true, keys: 'code repos' },
+    { label: 'View LinkedIn', icon: P.in, href: profile.linkedin, ext: true, keys: 'profile' },
+    { label: 'Message on WhatsApp', icon: P.chat, href: profile.whatsapp, ext: true, hint: profile.phone, keys: 'phone call' },
+  ] },
+];
+let n = 0;
+---
+<dialog class="cmdk" aria-label="Command palette">
+  <div class="k-box">
+    <div class="k-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+      <input type="text" placeholder="Search portfolio…" aria-label="Search portfolio" role="combobox" aria-expanded="true"
+        aria-controls="k-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" />
+      <kbd class="k-esc" data-k-close role="button" tabindex="-1">ESC</kbd>
+    </div>
+    <div class="k-list" id="k-list" role="listbox" aria-label="Results">
+      {groups.map((g) => (
+        <div class="k-group" role="group" aria-label={g.title}>
+          <p class="k-title mono" aria-hidden="true">{g.title}</p>
+          {g.items.map((it) => (
+            <a class="k-item" role="option" id={`k-${n++}`} tabindex="-1"
+              href={it.href ?? '#'} data-action={it.action}
+              data-keys={`${it.label} ${it.keys ?? ''} ${it.hint ?? ''}`.toLowerCase()}
+              target={it.ext ? '_blank' : undefined} rel={it.ext ? 'noopener' : undefined} download={it.dl ? '' : undefined}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" set:html={it.icon} />
+              <span class="k-label">{it.label}</span>
+              {it.hint && <span class="k-hint">{it.hint}</span>}
+              <span class="k-enter" aria-hidden="true">↵</span>
+            </a>
+          ))}
+        </div>
+      ))}
+      <p class="k-empty" hidden>No results. Try “flutter”, “résumé” or a project name.</p>
+    </div>
+    <footer class="k-foot mono" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span><span><kbd>↵</kbd> Select</span><span><kbd>Esc</kbd> Close</span></footer>
+  </div>
+</dialog>
+
+<style>
+  .cmdk { padding: 0; border: 0; background: transparent; color: var(--text); width: min(640px, calc(100vw - 24px)); margin: min(12vh, 110px) auto auto; overflow: visible; }
+  .cmdk::backdrop { background: rgba(5, 3, 4, .6); backdrop-filter: blur(3px); }
+  .cmdk[open] { animation: k-in .18s ease-out; }
+  @keyframes k-in { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
+  .k-box { border: 1px solid rgba(230, 205, 180, .18); border-radius: 14px; background: #140e10; box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow: hidden; }
+  .cmdk svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .k-search { display: flex; align-items: center; gap: 12px; padding: 0 16px; height: 58px; border-bottom: 1px solid rgba(230, 205, 180, .12); color: #b9aaa1; }
+  .k-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16.5px; outline: none; caret-color: var(--rose); }
+  .k-search input::placeholder { color: #8f8079; }
+  kbd { font-family: var(--mono); font-size: 11.5px; padding: 2px 6px; border: 1px solid rgba(230, 205, 180, .2); border-radius: 5px; color: #cdbfb6; }
+  .k-esc { cursor: pointer; }
+  .k-list { max-height: min(420px, 58dvh); overflow-y: auto; padding: 8px; scroll-padding: 8px; }
+  .k-title { padding: 10px 10px 6px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #a89990; }
+  .k-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 9px; color: #e2d6cd; text-decoration: none; font-size: 15px; cursor: pointer; }
+  .k-item svg { color: #b9aaa1; }
+  .k-label { white-space: nowrap; }
+  .k-hint { color: #8f8079; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .k-enter { margin-left: auto; color: #8f8079; opacity: 0; }
+  .k-item[aria-selected="true"] { background: rgba(201, 139, 143, .12); color: var(--text); }
+  .k-item[aria-selected="true"] svg, .k-item[aria-selected="true"] .k-enter { color: var(--rose); opacity: 1; }
+  .k-empty { padding: 26px 10px; text-align: center; color: #a89990; font-size: 14.5px; }
+  .k-foot { display: flex; gap: 18px; padding: 10px 16px; border-top: 1px solid rgba(230, 205, 180, .12); font-size: 12px; color: #a89990; }
+  .k-foot span { display: inline-flex; gap: 5px; align-items: center; }
+  @media (max-width: 560px) { .cmdk { margin-top: 12px; } .k-hint { display: none; } .k-foot { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .cmdk[open] { animation: none; } }
+</style>
+
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('dialog.cmdk');
+  if (dlg) {
+    const input = dlg.querySelector('input')!;
+    const items = [...dlg.querySelectorAll<HTMLAnchorElement>('.k-item')];
+    const groups = [...dlg.querySelectorAll<HTMLElement>('.k-group')];
+    const empty = dlg.querySelector<HTMLElement>('.k-empty')!;
+    let shown = items, sel = 0, opener: HTMLElement | null = null;
+
+    const select = (k: number) => {
+      if (!shown.length) return;
+      sel = (k + shown.length) % shown.length;
+      items.forEach((it) => it.setAttribute('aria-selected', 'false'));
+      shown[sel].setAttribute('aria-selected', 'true');
+      shown[sel].scrollIntoView({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', shown[sel].id);
+    };
+    const filter = () => {
+      const terms = input.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().split(/\s+/).filter(Boolean);
+      shown = items.filter((it) => {
+        const hay = it.dataset.keys!.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const ok = terms.every((t) => hay.includes(t)); it.hidden = !ok; return ok;
+      });
+      groups.forEach((g) => { g.hidden = !g.querySelector('.k-item:not([hidden])'); });
+      empty.hidden = shown.length > 0;
+      if (!shown.length) input.removeAttribute('aria-activedescendant');
+      select(0);
+    };
+    const run = (it: HTMLAnchorElement, e?: Event) => {
+      const action = it.dataset.action;
+      const href = it.getAttribute('href')!;
+      if (action || href.startsWith('#') || href.startsWith('/#')) {
+        e?.preventDefault(); dlg.close();
+        if (action === 'terminal') return document.querySelector<HTMLElement>('[data-terminal-open]')?.click();
+        if (action === 'enquiry') { const b = document.getElementById('open-enquiry'); return b ? b.click() : void (location.href = '/#enquiry'); }
+        const id = href.split('#')[1];
+        if (location.pathname === '/') location.hash = id; // the home page router switches screens on hashchange
+        else location.href = href;
+        return;
+      }
+      if (!e) it.click();
+      setTimeout(() => dlg.open && dlg.close(), 0);
+    };
+    const open = () => {
+      if (dlg.open) return dlg.close();
+      document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
+      opener = document.activeElement as HTMLElement;
+      input.value = ''; filter(); dlg.showModal(); input.focus();
+    };
+
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); select(sel + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); select(sel - 1); }
+      else if (e.key === 'Home' && !input.value) { e.preventDefault(); select(0); }
+      else if (e.key === 'End' && !input.value) { e.preventDefault(); select(shown.length - 1); }
+      else if (e.key === 'Enter' && shown[sel]) { e.preventDefault(); run(shown[sel]); }
+    });
+    items.forEach((it) => {
+      it.addEventListener('click', (e) => run(it, e));
+      it.addEventListener('pointermove', () => { const k = shown.indexOf(it); if (k !== sel) select(k); });
+    });
+    dlg.querySelector('[data-k-close]')!.addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => opener?.focus?.());
+    addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey) && !e.altKey) { e.preventDefault(); open(); } });
+    document.querySelectorAll<HTMLElement>('[data-palette-open]').forEach((b) => b.addEventListener('click', open));
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+    document.querySelectorAll<HTMLElement>('[data-mod-key]').forEach((el) => { el.textContent = mac ? '⌘' : 'Ctrl'; });
+  }
+</script>

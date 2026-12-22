@@ -43,3 +43,14 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Astro
+node_modules/
+dist/
+.astro/
+
+# local secrets
+.env
+.env.*
+!.env.example
+.vercel/
