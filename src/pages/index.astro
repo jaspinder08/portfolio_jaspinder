@@ -872,6 +872,10 @@ const timeline = [
   .tools { display: flex; gap: 8px; align-items: center; }
 
   .screen { position: relative; min-height: calc(100dvh - var(--nav-h)); padding-bottom: var(--dock-h); }
+  /* Opening a #section link directly: keep the page at the top so the heading isn't under the sticky nav */
+  :global(html.app) .screen { scroll-margin-top: 240px; }
+  /* Screens slide in sideways; don't let that widen the page on phones */
+  :global(html.app) main { overflow-x: clip; }
   :global(html.app) .screen { display: none; }
   :global(html.app[data-screen="home"]) #home, :global(html.app[data-screen="work"]) #work, :global(html.app[data-screen="expertise"]) #expertise,
   :global(html.app[data-screen="experience"]) #experience, :global(html.app[data-screen="contact"]) #contact { display: block; }
