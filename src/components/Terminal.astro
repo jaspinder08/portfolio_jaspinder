@@ -145,11 +145,15 @@ const chips = ['whoami', 'skills', 'projects', 'experience', 'contact', 'help', 
       print(cmds[key].run(args));
     };
 
+    // On touch screens focusing the input opens the keyboard, so only a tap on the input itself does that
+    const touch = matchMedia('(hover: none), (pointer: coarse)');
+    const ready = () => { if (touch.matches) out.focus({ preventScroll: true }); else input.focus(); };
+
     const open = (el?: HTMLElement | null) => {
       opener = el ?? (document.activeElement as HTMLElement);
       if (!dlg.open) dlg.showModal();
       if (!greeted) { greeted = true; print(`<span class="m">Welcome! Explore ${esc(d.name)}'s portfolio from the command line.</span>`); run('whoami'); }
-      input.focus();
+      ready();
     };
     form.addEventListener('submit', (e) => { e.preventDefault(); run(input.value); input.value = ''; });
     input.addEventListener('keydown', (e) => {
@@ -163,11 +167,11 @@ const chips = ['whoami', 'skills', 'projects', 'experience', 'contact', 'help', 
         const m = Object.keys(cmds).filter((k) => k.startsWith(v)); if (m.length === 1) input.value = m[0] + (m[0] === 'open' ? ' ' : ''); else if (m.length) print(`<span class="m">${m.join('  ')}</span>`);
       } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); out.innerHTML = ''; }
     });
-    dlg.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach((b) => b.addEventListener('click', () => { run(b.dataset.cmd!); input.focus(); }));
+    dlg.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach((b) => b.addEventListener('click', () => { run(b.dataset.cmd!); ready(); }));
     dlg.querySelector('[data-term-close]')!.addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('close', () => opener?.focus?.());
-    out.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('a') && !getSelection()?.toString()) input.focus(); });
+    out.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('a') && !touch.matches && !getSelection()?.toString()) input.focus(); });
 
     document.querySelectorAll<HTMLElement>('[data-terminal-open]').forEach((b) => b.addEventListener('click', () => open(b)));
     addEventListener('keydown', (e) => {

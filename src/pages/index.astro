@@ -100,15 +100,16 @@ const timeline = [
 
   <header class="nav">
     <div class="wrap nav-in">
-      <a href="#home" class="brand" aria-label={`${profile.name}, home`}>
-        <img src="/logo.svg" alt="" width="30" height="30" /><span>{profile.name}</span>
+      <a href="#home" class="brand" aria-label="Home">
+        <img src="/logo.svg" alt="" width="30" height="30" />
       </a>
-      <nav class="tabs" aria-label="Sections">
+      <nav class="tabs" id="site-menu" aria-label="Sections">
         {screens.map((sc, i) => <a href={`#${sc.id}`} data-nav={sc.id} aria-current={i === 0 ? 'page' : undefined} data-gaze>{sc.label}</a>)}
       </nav>
       <div class="tools">
         <button type="button" class="k-btn" data-palette-open aria-label="Open command palette" title="Search portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><kbd><span data-mod-key>⌘</span>K</kbd></button>
         <button type="button" class="term-btn" data-terminal-open aria-label="Open developer terminal" title="Developer terminal ( ` )"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7.5 9.5 3 2.5-3 2.5M12.5 15h4"/></svg></button>
+        <button type="button" class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="site-menu"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
       </div>
     </div>
   </header>
@@ -474,6 +475,21 @@ const timeline = [
   const step = (d: number) => { used(); const k = ids.indexOf(cur) + d; if (k >= 0 && k < ids.length) show(ids[k], { push: true, focus: true }); };
   sync();
 
+  // ---------- Phone menu: the section links drop down from the header ----------
+  const nav = document.querySelector<HTMLElement>('.nav')!;
+  const menuBtn = nav.querySelector<HTMLButtonElement>('.menu-btn')!;
+  const setMenu = (open: boolean) => {
+    nav.classList.toggle('menu-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+  const menuOpen = () => nav.classList.contains('menu-open');
+  menuBtn.addEventListener('click', () => setMenu(!menuOpen()));
+  nav.querySelectorAll('[data-nav], .brand, [data-palette-open], [data-terminal-open]').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('pointerdown', (e) => { if (menuOpen() && !(e.target as HTMLElement).closest('.tabs, .menu-btn')) setMenu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen()) { setMenu(false); menuBtn.focus(); } });
+  matchMedia('(min-width: 761px)').addEventListener('change', () => setMenu(false));
+
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href*="#"]');
@@ -643,8 +659,10 @@ const timeline = [
     const say = (t: string, kind = '') => { msg.textContent = t; msg.dataset.kind = kind; };
     const hire = form.dataset.kind === 'hire';
     form.addEventListener('input', () => { if (msg.dataset.kind === 'err' && form.checkValidity()) say(''); });
+    let sending = false;
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if (sending) return; // one request at a time, however often Send is pressed
       if (!form.checkValidity()) {
         form.classList.add('tried');
         const bad = form.querySelector(':invalid') as HTMLInputElement | null;
@@ -674,16 +692,21 @@ const timeline = [
         say('Your email app should open with the details filled in.', 'ok');
         return;
       }
-      btn.disabled = true; form.classList.add('busy'); btn.textContent = 'Sending…'; say('');
+      sending = true; btn.disabled = true; form.setAttribute('aria-busy', 'true'); form.classList.add('busy'); btn.textContent = 'Sending…'; say('');
       try {
-        const res = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+        const res = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' }, signal: AbortSignal.timeout?.(25000) });
         const out = await res.json().catch(() => ({}));
-        if (!res.ok) { if (res.status === 400 && out.error) { say(out.error, 'err'); return; } throw new Error(String(res.status)); }
+        if (!res.ok) {
+          if (res.status === 400 && out.error) { say(out.error, 'err'); return; }
+          console.error('Contact form failed:', res.status, out.error ?? '');
+          say(`Your message couldn't be sent because of a problem on this site. Your text is still here. Please email ${form.dataset.email} instead.`, 'err');
+          return;
+        }
         form.reset(); form.classList.remove('tried');
         say(hire ? 'Thank you! Your message was sent. I\'ll reply within 1–2 working days.' : 'Thank you! Your enquiry was sent. I\'ll get back to you soon.', 'ok');
       } catch {
-        say(`Something went wrong. Please email ${form.dataset.email} directly.`, 'err');
-      } finally { btn.disabled = false; form.classList.remove('busy'); btn.innerHTML = label; }
+        say(`Couldn't reach the server. Check your connection and try again, or email ${form.dataset.email}.`, 'err');
+      } finally { sending = false; btn.disabled = false; form.removeAttribute('aria-busy'); form.classList.remove('busy'); btn.innerHTML = label; }
     });
   });
 </script>
@@ -861,8 +884,12 @@ const timeline = [
   :global(:root) { --nav-h: 64px; --dock-h: 76px; }
   :global(html.app) { scroll-behavior: auto; }
   .nav { position: sticky; top: 0; z-index: 20; background: rgba(15,10,11,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-  .nav-in { display: flex; align-items: center; gap: 20px; height: var(--nav-h); }
-  .tabs { display: flex; gap: 4px; margin: 0 auto; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgba(19,13,15,.6); }
+  /* logo | links | tools: equal side columns keep the links centred on the page */
+  .nav-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; height: var(--nav-h); }
+  .brand { justify-self: start; }
+  .tools { justify-self: end; }
+  .menu-btn { display: none; }
+  .tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: rgba(19,13,15,.6); }
   .tabs a { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 9px; color: #cbbdb4; font-size: 14.5px; transition: color .2s, background .25s; white-space: nowrap; }
   .tabs a .mono { font-size: 11px; color: #8f8079; transition: color .2s; }
   .tabs a:hover { color: var(--text); }
@@ -989,16 +1016,23 @@ const timeline = [
     .dash-cats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
   @media (max-width: 980px) {
-    :global(:root) { --nav-h: 112px; }
-    .nav-in { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; row-gap: 10px; }
-    .tools { margin-left: auto; }
-    .tabs { order: 3; width: 100%; margin: 0; overflow-x: auto; scrollbar-width: none; }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tabs a { flex: 1 0 auto; justify-content: center; }
     .proj { grid-template-columns: 1fr; }
     .proj .shot { min-height: 0; aspect-ratio: 16/11; border-right: 0; border-bottom: 1px solid var(--line); }
   }
   @media (max-width: 760px) {
+    /* phone menu */
+    .nav-in { grid-template-columns: 1fr auto; }
+    .brand { min-width: 44px; min-height: 44px; }
+    .menu-btn { display: grid; place-content: center; gap: 5px; width: 44px; height: 44px; margin-right: -4px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+    .menu-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
+    .menu-btn span { display: block; width: 22px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .3s cubic-bezier(.2,.7,.2,1), opacity .2s; }
+    .menu-open .menu-btn span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .menu-open .menu-btn span:nth-child(2) { opacity: 0; }
+    .menu-open .menu-btn span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+    .tabs { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 2px; padding: 10px 16px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0 0 16px 16px; background: #130d0f; box-shadow: 0 24px 40px rgba(0,0,0,.45); max-height: calc(100dvh - var(--nav-h)); overflow-y: auto;
+      visibility: hidden; opacity: 0; transform: translateY(-10px); transition: opacity .22s, transform .3s cubic-bezier(.2,.7,.2,1), visibility 0s .3s; }
+    .menu-open .tabs { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+    .tabs a { height: 48px; padding: 0 14px; font-size: 16px; }
     .dash, .tl { grid-template-columns: 1fr; }
     .dash-cats { display: flex; overflow-x: auto; scrollbar-width: none; }
     .dash-cats button { flex: 0 0 auto; }
@@ -1010,8 +1044,6 @@ const timeline = [
     .dock { left: 14px; transform: none; padding: 4px 10px 6px; }
   }
   @media (max-width: 520px) {
-    .tabs a .mono { display: none; }
-    .tabs a { padding: 0 10px; font-size: 13.5px; }
     .tech { grid-template-columns: 1fr 1fr; }
     .tech button { font-size: 13.5px; padding: 10px; gap: 8px; }
     .show-ctrl .rail { display: none; }
@@ -1052,8 +1084,12 @@ const timeline = [
     .hero-visual .avatar, .glow { height: calc(.8 * (100dvh - var(--nav-h))); transform: translateX(calc(-50% - 40px)); }
   }
   @media (max-width: 880px) {
-    .hero-in { grid-template-columns: 1fr; }
-    .hero-visual { order: -1; height: min(500px, 92vw, 48dvh); }
+    /* one column: intro, heading, description, buttons, then the character standing on the stats card */
+    .hero-in { grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+    .hero-copy { display: contents; }
+    .hero-copy > * { justify-self: start; }
+    .hero-visual { order: 1; height: min(500px, 92vw, 48dvh); margin: 4px 0 -20px; }
+    .hero-copy .stats { order: 2; justify-self: stretch; margin-top: 0; position: relative; z-index: 2; background: #130d0f; }
     .hero-visual .avatar { bottom: 0; height: 100%; transform: translateX(-50%); }
     .glow { bottom: 0; height: 100%; transform: translateX(-50%); }
   }
