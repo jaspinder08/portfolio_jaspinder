@@ -25,7 +25,7 @@ const suggestions = ['What is your Flutter experience?', 'Tell me about Inckt.',
       <div><p class="a-name">Ask Jassi</p><p class="a-sub">Portfolio assistant · answers from my résumé</p></div>
       <button type="button" class="a-x" aria-label="Close assistant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
     </header>
-    <div class="a-log" role="log" aria-live="polite">
+    <div class="a-log" tabindex="-1" role="log" aria-live="polite">
       <p class="a-msg bot">Hi! I'm Jassi's portfolio assistant. Ask me about my projects, technical skills or professional experience.</p>
       <div class="a-sugs">{suggestions.map((s) => <button type="button" data-q={s}>{s}</button>)}</div>
     </div>
@@ -51,7 +51,7 @@ const suggestions = ['What is your Flutter experience?', 'Tell me about Inckt.',
   .a-x { margin-left: auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #cdbfb6; cursor: pointer; }
   .a-x:hover, .a-x:focus-visible { border-color: var(--rose); outline: none; }
   .asst svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .a-log { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .a-log { outline: none; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
   .a-log :global(.a-msg) { max-width: 88%; padding: 10px 13px; border-radius: 12px; font-size: 14.5px; line-height: 1.55; white-space: pre-line; }
   .a-log :global(.a-msg.bot) { align-self: flex-start; background: #221a1d; color: #e6dad1; border-top-left-radius: 4px; }
   .a-log :global(.a-msg.me) { align-self: flex-end; background: var(--wine); color: var(--text); border-top-right-radius: 4px; }
@@ -130,14 +130,17 @@ const suggestions = ['What is your Flutter experience?', 'Tell me about Inckt.',
       const t = add('•••', 'bot'); t.classList.add('typing');
       setTimeout(() => { t.classList.remove('typing'); t.innerHTML = answer(q); log.scrollTop = log.scrollHeight; }, 380);
     };
+    // On touch screens focusing the input opens the keyboard, so there only a tap on it does that
+    const touch = matchMedia('(hover: none), (pointer: coarse)');
+    const ready = () => { if (touch.matches) log.focus({ preventScroll: true }); else input.focus(); };
     const toggle = (open: boolean) => {
       panel.hidden = !open; fab.hidden = open; fab.setAttribute('aria-expanded', String(open));
-      if (open) input.focus(); else fab.focus();
+      if (open) ready(); else fab.focus();
     };
     fab.addEventListener('click', () => toggle(true));
     root.querySelector('.a-x')!.addEventListener('click', () => toggle(false));
     panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggle(false); });
     form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); input.value = ''; });
-    root.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => b.addEventListener('click', () => { ask(b.dataset.q!); input.focus(); }));
+    root.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) => b.addEventListener('click', () => { ask(b.dataset.q!); ready(); }));
   }
 </script>

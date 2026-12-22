@@ -635,11 +635,13 @@ const timeline = [
     d.classList.add('closing');
     d.addEventListener('animationend', () => { d.classList.remove('closing'); d.close(); }, { once: true });
   };
+  // On touch screens focusing a field opens the keyboard, so there only a tap on a field does that
+  const touch = matchMedia('(hover: none), (pointer: coarse)');
   const openDlg = (d: HTMLDialogElement | null, focus = true) => {
     if (!d) return;
     if (cur !== 'contact') show('contact', { push: true });
     if (!d.open) d.showModal();
-    if (focus) d.querySelector<HTMLInputElement>('input[name=name]')?.focus();
+    if (focus && !touch.matches) d.querySelector<HTMLInputElement>('input[name=name]')?.focus();
   };
   function openForm(focus = true) { openDlg(dlgs.project, focus); }
   Object.values(dlgs).forEach((d) => {

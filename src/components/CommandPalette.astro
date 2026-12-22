@@ -49,7 +49,7 @@ let n = 0;
         aria-controls="k-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" />
       <kbd class="k-esc" data-k-close role="button" tabindex="-1">ESC</kbd>
     </div>
-    <div class="k-list" id="k-list" role="listbox" aria-label="Results">
+    <div class="k-list" id="k-list" tabindex="-1" role="listbox" aria-label="Results">
       {groups.map((g) => (
         <div class="k-group" role="group" aria-label={g.title}>
           <p class="k-title mono" aria-hidden="true">{g.title}</p>
@@ -84,7 +84,7 @@ let n = 0;
   .k-search input::placeholder { color: #8f8079; }
   kbd { font-family: var(--mono); font-size: 11.5px; padding: 2px 6px; border: 1px solid rgba(230, 205, 180, .2); border-radius: 5px; color: #cdbfb6; }
   .k-esc { cursor: pointer; }
-  .k-list { max-height: min(420px, 58dvh); overflow-y: auto; padding: 8px; scroll-padding: 8px; }
+  .k-list { outline: none; max-height: min(420px, 58dvh); overflow-y: auto; padding: 8px; scroll-padding: 8px; }
   .k-title { padding: 10px 10px 6px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: #a89990; }
   .k-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 9px; color: #e2d6cd; text-decoration: none; font-size: 15px; cursor: pointer; }
   .k-item svg { color: #b9aaa1; }
@@ -143,11 +143,17 @@ let n = 0;
       if (!e) it.click();
       setTimeout(() => dlg.open && dlg.close(), 0);
     };
+    // On touch screens focusing the search opens the keyboard, so there only a tap on it does that
+    const touch = matchMedia('(hover: none), (pointer: coarse)');
     const open = () => {
       if (dlg.open) return dlg.close();
       document.querySelector<HTMLDialogElement>('dialog[open]')?.close();
       opener = document.activeElement as HTMLElement;
-      input.value = ''; filter(); dlg.showModal(); input.focus();
+      input.value = ''; filter();
+      if (!touch.matches) { dlg.showModal(); input.focus(); return; }
+      // the search is the first field, so the browser would focus it by itself: switch it off while opening
+      input.disabled = true; dlg.showModal(); input.disabled = false;
+      dlg.querySelector<HTMLElement>('.k-list')!.focus({ preventScroll: true });
     };
 
     input.addEventListener('input', filter);
