@@ -48,3 +48,9 @@ app.*.map.json
 node_modules/
 dist/
 .astro/
+
+# local secrets
+.env
+.env.*
+!.env.example
+.vercel/

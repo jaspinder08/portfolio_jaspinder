@@ -102,6 +102,9 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
   const IDLE_MS = 3500;          // return to neutral after inactivity
   const TARGET_RADIUS = 90;      // px: snap gaze to a nav link / CTA when this close
   const PARALLAX = 6;            // px max drift toward pointer
+  const DWELL_MS = 100;          // a new direction must hold this long before the image changes
+  const FOLLOW = 0.22;           // per-frame LERP of the gaze point toward the pointer (60 fps basis)
+  const SMILE_IN_MS = 180;       // pointer must rest on the face this long to smile
 
   function init(root: HTMLElement) {
     const stage = root.querySelector<HTMLElement>('[data-ic-stage]')!;
@@ -138,6 +141,9 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
     let pointer: { x: number; y: number } | null = null;
     let lastMove = 0, visible = true, raf = 0, ready = false;
     let px = 0, py = 0;
+    let gaze: { x: number; y: number } | null = null;   // smoothed aim point
+    let cand: Direction = 'center', candSince = 0;     // direction waiting out its dwell
+    let faceSince = 0, lastT = 0;
 
     // ---- Blinking: its own state, separate from gaze. Exactly one timer chain at a time. ----
     // The blink frame exists only facing the viewer, so a blink is cancelled the moment she turns,
@@ -174,6 +180,13 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
       if (dir === 'center') scheduleBlink();
     };
 
+    // Request a direction: the image changes only after it has been the answer for DWELL_MS in a row.
+    const want = (dir: Direction, now: number) => {
+      if (dir === current) { cand = current; return; }
+      if (dir !== cand) { cand = dir; candSince = now; return; }
+      if (now - candSince >= DWELL_MS) show(dir);
+    };
+
     // Aim at the nearest nav link / CTA when the pointer approaches one, else at the pointer.
     const aimPoint = (p: { x: number; y: number }) => {
       let best = p, bestDist = TARGET_RADIUS;
@@ -190,27 +203,37 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
       const r = root.getBoundingClientRect();
       const hx = r.left + r.width / 2, hy = r.top + r.height * headY;
       let tx = 0, ty = 0;
-      if (mood && exprImgs.has(mood)) {
+      if (mood === 'wave' && exprImgs.has(mood)) {
         show('center');
       } else if (look && now < look.until) {
         show(look.dir);
       } else if (pointer && now - lastMove < IDLE_MS) {
         const a = aimPoint(pointer);
+        // smooth the aim point (frame-rate independent), so snaps to links and jittery mice glide
+        const k = 1 - Math.pow(1 - FOLLOW, Math.min(4, (now - (lastT || now)) / 16.67 || 1));
+        gaze = gaze ? { x: gaze.x + (a.x - gaze.x) * k, y: gaze.y + (a.y - gaze.y) * k } : { ...a };
         // normalise by the larger viewport side so sectors feel the same on any screen
         const s = Math.max(innerWidth, innerHeight);
-        const nx = (a.x - hx) / s, ny = (a.y - hy) / s;
-        show(resolveDirection(nx * 2.2, ny * 2.2, current));
+        const nx = (gaze.x - hx) / s, ny = (gaze.y - hy) / s;
+        if (mood !== 'smile') want(resolveDirection(nx * 2.2, ny * 2.2, current), now); else show('center');
         tx = Math.max(-1, Math.min(1, nx * 2)) * PARALLAX;
         ty = Math.max(-1, Math.min(1, ny * 2)) * PARALLAX * 0.6;
+        // smile only when the pointer rests on the face itself (not the transparent box around her)
+        const onFace = Math.hypot((pointer.x - hx) / (r.width * 0.2), (pointer.y - (r.top + r.height * 0.38)) / (r.height * 0.24)) < 1;
+        if (onFace) { if (!faceSince) faceSince = now; if (mood !== 'smile' && now - faceSince >= SMILE_IN_MS) { mood = 'smile'; applyMood(); } }
+        else { faceSince = 0; if (mood === 'smile') { mood = null; applyMood(); } }
       } else {
-        show('center');
+        gaze = null; faceSince = 0;
+        if (mood === 'smile') { mood = null; applyMood(); }
+        want('center', now);
       }
+      lastT = now;
       px += (tx - px) * 0.08; py += (ty - py) * 0.08;
       stage.style.setProperty('--px', `${px.toFixed(2)}px`);
       stage.style.setProperty('--py', `${py.toFixed(2)}px`);
       const settling = Math.abs(tx - px) > 0.05 || Math.abs(ty - py) > 0.05;
       if (look && now >= look.until) look = null;
-      if (visible && (settling || look || (pointer && now - lastMove < IDLE_MS + 50))) schedule();
+      if (visible && (settling || look || cand !== current || (pointer && now - lastMove < IDLE_MS + 50))) schedule();
     };
     const schedule = () => { if (!raf && ready) raf = requestAnimationFrame(tick); };
 
@@ -218,7 +241,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
       pointer = { x: e.clientX, y: e.clientY }; lastMove = performance.now(); schedule();
     };
-    const onLeave = () => { pointer = null; schedule(); };
+    const onLeave = () => { pointer = null; gaze = null; schedule(); };
 
     const enable = () => {
       if (reduced.matches || !finePointer.matches) return;
@@ -230,8 +253,6 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
 
     if (!reduced.matches) {
       // Smile while the pointer is over the character; wave while over a [data-wave] control.
-      root.addEventListener('pointerenter', () => { mood = 'smile'; applyMood(); schedule(); }, on);
-      root.addEventListener('pointerleave', () => { if (mood === 'smile') { mood = null; applyMood(); schedule(); } }, on);
       document.querySelectorAll<HTMLElement>('[data-wave]').forEach((el) => {
         const onW = () => { mood = 'wave'; applyMood(); schedule(); };
         const off = () => { if (mood === 'wave') { mood = null; applyMood(); schedule(); } };

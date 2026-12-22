@@ -15,7 +15,8 @@ const mockup = (slug: string) => ['webp', 'png', 'jpg'].map((e) => `/projects/${
 const city = profile.location.split('·')[0].replace('Based in', '').trim();
 const year = new Date().getFullYear();
 // Set PUBLIC_FORM_ENDPOINT (e.g. a Formspree form URL) to deliver enquiries directly; without it the form opens the visitor's email app.
-const formEndpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ?? '';
+// both forms post to the Vercel function in src/pages/api/contact.ts (emails you through Resend)
+const formEndpoint = import.meta.env.PUBLIC_FORM_ENDPOINT || '/api/contact';
 const projectTypes = ['Mobile app (Flutter)', 'Web app', 'Backend / API', 'UI/UX design', 'Full-time role', 'Something else'];
 const stats = [
   { v: '3+', l: 'Years of experience' },
@@ -122,7 +123,7 @@ const timeline = [
           <p class="status"><span class="live" aria-hidden="true"></span>Open to new opportunities</p>
           <p class="hello">Hi, I'm <strong>{profile.name}</strong></p>
           <p class="mono kicker">{profile.role}</p>
-          <h1 class="h1" tabindex="-1">Building scalable apps.{" "}<span class="h1-2">Engineering reliable systems.</span></h1>
+          <h1 class="h1" tabindex="-1">More than just screens.{" "}<span class="h1-2">I build what makes<br />them work.</span></h1>
           <p class="sub">{profile.intro}</p>
           <div class="ctas">
             <a class="btn primary" href="#work" data-gaze data-look="down">Explore My Work <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></a>
@@ -296,38 +297,54 @@ const timeline = [
     <section id="contact" class="screen contact" aria-labelledby="contact-h">
       <div class="grid-bg soft" aria-hidden="true"></div>
       <div class="wrap contact-in">
-        <h2 class="h2 ct" id="contact-h" tabindex="-1">Let's build something meaningful.</h2>
-        <div class="paths">
-          <div class="path">
-            <p class="mono idx">For recruiters</p>
-            <h3 class="h3">Hire me</h3>
-            <p class="xnote">Open to full-time software engineering opportunities.</p>
-            <a class="btn primary" href={`mailto:${profile.email}?subject=${encodeURIComponent('Opportunity for Jaspinder')}`} data-hire data-gaze>Contact Me <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></a>
-          </div>
-          <div class="path">
-            <p class="mono idx">For clients</p>
-            <h3 class="h3">Discuss a project</h3>
-            <p class="xnote">Available for mobile applications, backend development and technical collaborations.</p>
-            <button class="btn" type="button" id="open-enquiry" aria-expanded="false" aria-controls="enquiry-wrap" data-gaze>Discuss a Project <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
-          </div>
+        <h2 class="h2 ct" id="contact-h" tabindex="-1">Good work starts with a conversation.</h2>
+        <p class="ct-sub">Hiring for a Flutter or backend role, or have an app you want to build? Tell me a little about it and I'll get back to you within 1–2 working days.</p>
+        <div class="ct-ctas">
+          <button class="btn primary lg" type="button" id="open-hire" aria-haspopup="dialog" aria-controls="hire-dlg" data-gaze>Hire Me <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
+          <button class="btn lg" type="button" id="open-enquiry" aria-haspopup="dialog" aria-controls="enquiry-dlg" data-gaze>Discuss a Project <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
         </div>
         <ul class="channels">
-          <li><button type="button" class="copy" data-copy={profile.email} aria-describedby="copy-note"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.mail} /><span class="mono lbl">Email · click to copy</span><span class="val">{profile.email}</span><span class="copied mono" aria-hidden="true">Copied ✓</span></button></li>
-          <li><a href={profile.linkedin} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.linkedin} /><span class="mono lbl">LinkedIn</span><span class="val">jaspinder-kaur-bahara</span></a></li>
-          <li><a href={profile.github} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.github} /><span class="mono lbl">GitHub</span><span class="val">@jaspinder08</span></a></li>
-          <li><a href={profile.whatsapp} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.whatsapp} /><span class="mono lbl">WhatsApp</span><span class="val">{profile.phone}</span></a></li>
+          <li><button type="button" class="copy" data-copy={profile.email} aria-describedby="copy-note"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.mail} /><span class="val">{profile.email}</span><span class="copied mono" aria-hidden="true">Copied ✓</span></button></li>
+          <li><a href={profile.linkedin} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.linkedin} /><span class="val">LinkedIn</span></a></li>
+          <li><a href={profile.github} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.github} /><span class="val">GitHub</span></a></li>
+          <li><a href={profile.whatsapp} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.whatsapp} /><span class="val">WhatsApp</span></a></li>
         </ul>
+        <p class="ct-hint mono">Click the email to copy it</p>
         <p id="copy-note" class="sr" role="status" aria-live="polite"></p>
-        <div class="bye">
-          <span class="bye-av"><img src="/character/smile.webp" alt="" width="72" height="72" loading="lazy" /><span class="wave" aria-hidden="true">👋</span></span>
-          <p>Have an idea? <span>Let's turn it into something real.</span></p>
-        </div>
       </div>
-      <div class="wrap" id="enquiry-wrap" hidden>
-        <form id="enquiry" class="enquiry" action={formEndpoint || undefined} method="post" data-endpoint={formEndpoint} data-email={profile.email} novalidate>
+      <dialog class="cmodal" id="hire-dlg" aria-labelledby="hire-t">
+        <form id="hire-form" class="enquiry cform" action={formEndpoint || undefined} method="post" data-endpoint={formEndpoint} data-email={profile.email} data-kind="hire" novalidate>
           <div class="enq-head">
+            <button type="button" class="cm-x" data-close aria-label="Close">×</button>
+            <p class="mono idx">For recruiters</p>
+            <h3 class="h3" id="hire-t">Tell me about the role</h3>
+            <p class="xnote">I'm open to full-time software engineering roles and reply within 1–2 working days.</p>
+          </div>
+          <div class="fields">
+            <label class="f"><span class="mono lbl">Your name *</span><input name="name" autocomplete="name" required maxlength="80" /></label>
+            <label class="f"><span class="mono lbl">Work email *</span><input name="email" type="email" autocomplete="email" required maxlength="120" /></label>
+            <label class="f"><span class="mono lbl">Company *</span><input name="company" autocomplete="organization" required maxlength="100" /></label>
+            <label class="f"><span class="mono lbl">Role title *</span><input name="role" required maxlength="100" placeholder="e.g. Flutter Developer" /></label>
+            <label class="f"><span class="mono lbl">Employment type</span>
+              <select name="employment"><option value="">Select one</option><option>Full-time</option><option>Contract</option><option>Part-time</option></select>
+            </label>
+            <label class="f"><span class="mono lbl">Location / remote</span><input name="location" maxlength="100" placeholder="e.g. Remote, Jaipur, Bengaluru" /></label>
+            <label class="f full"><span class="mono lbl">Job description link</span><input name="link" type="url" maxlength="300" placeholder="https://" /></label>
+            <label class="f full"><span class="mono lbl">Message *</span><textarea name="message" rows="4" required minlength="20" maxlength="3000" placeholder="A few words about the team, the role and next steps."></textarea></label>
+            <input class="hp" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          </div>
+          <div class="enq-foot">
+            <p class="status-msg" role="status" aria-live="polite"></p>
+            <button class="btn primary lg" type="submit">Send message <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
+          </div>
+        </form>
+      </dialog>
+      <dialog class="cmodal" id="enquiry-dlg" aria-labelledby="enq-t">
+        <form id="enquiry" class="enquiry cform" action={formEndpoint || undefined} method="post" data-endpoint={formEndpoint} data-email={profile.email} data-kind="project" novalidate>
+          <div class="enq-head">
+            <button type="button" class="cm-x" data-close aria-label="Close">×</button>
             <p class="mono idx">Project enquiry</p>
-            <h3 class="h3">Tell me what you're building</h3>
+            <h3 class="h3" id="enq-t">Tell me what you're building</h3>
             <p class="xnote">Share a few details and I'll reply within 1–2 working days.</p>
           </div>
           <div class="fields">
@@ -351,22 +368,59 @@ const timeline = [
             <button class="btn primary lg" type="submit">Send enquiry <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
           </div>
         </form>
-      </div>
+      </dialog>
     </section>
   </main>
-  <nav class="dock" aria-label="Section navigation">
-    <div class="dock-row">
-      <button type="button" class="dk-btn" data-step="-1" aria-label="Previous section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
-      <span class="dots">{screens.map((sc, i) => <a href={`#${sc.id}`} class="dotl" data-dot={sc.id} aria-label={sc.label} aria-current={i === 0 ? 'step' : undefined}></a>)}</span>
-      <button type="button" class="dk-btn" data-step="1" aria-label="Next section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
-    </div>
-    <p class="dock-hint" aria-hidden="true"><span class="k">←</span><span class="k">→</span> to explore</p>
-  </nav>
   <PreviewDialog />
   <Terminal />
   <CommandPalette />
   <Assistant />
 
+<script>
+  // Hero layout (desktop): the character keeps its size and is placed from the measured extent of all nine poses
+  // (incl. their alignment offsets, parallax and the smile scale), so no pose can reach the text: there is always
+  // a 40px gap, nothing is masked or faded, and nothing runs off the right edge. If space is short the text column
+  // narrows (it wraps) instead of the character overlapping it.
+  {
+    const html = document.documentElement;
+    const hero = document.querySelector<HTMLElement>('.hero');
+    const copy = document.querySelector<HTMLElement>('.hero-copy');
+    const vis = document.querySelector<HTMLElement>('.hero-visual');
+    const av = vis?.querySelector<HTMLElement>('.avatar');
+    const glow = vis?.querySelector<HTMLElement>('.glow');
+    const POSE_L = 0.16, POSE_R = 0.97; // left: reserve for the front-facing poses; the look-right hair may pass behind the text edge
+    const SLACK = 4, GAP = 28, EDGE = 6; // SLACK: 6px parallax + smile scale
+    const fit = () => {
+      if (!hero || !copy || !vis || !av) return;
+      if (innerWidth < 881) { html.classList.remove('hero-fit'); copy.style.maxWidth = ''; av.style.left = ''; if (glow) glow.style.left = ''; return; }
+      html.classList.add('hero-fit');
+      copy.style.maxWidth = '';
+      const H = av.getBoundingClientRect().height, vr = vis.getBoundingClientRect(), hr = hero.getBoundingClientRect();
+      // stand the character as far right as the screen allows; the text gets everything left of it
+      const boxLeft = hr.right - EDGE - SLACK - POSE_R * H;
+      const textMax = boxLeft + POSE_L * H - SLACK - GAP;           // right edge the text must stay inside
+      const cl = copy.getBoundingClientRect().left;
+      copy.style.maxWidth = `${Math.max(260, textMax - cl)}px`;
+      // then pull the character in to the text that is actually drawn (wrapped lines end short of the column),
+      // so there is no empty band between them: just the gap
+      let textRight = cl;
+      for (const el of copy.children) {
+        const r = document.createRange(); r.selectNodeContents(el);
+        textRight = Math.max(textRight, r.getBoundingClientRect().right);
+      }
+      // original composition: character centred 40px left of the middle of the 55% column of the 1200px container
+      const inn = hero.querySelector<HTMLElement>('.hero-in')!, ir = inn.getBoundingClientRect(), ps = getComputedStyle(inn);
+      const iw = ir.width - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+      const colL = ir.left + parseFloat(ps.paddingLeft) + (iw - 32) * 0.45 + 32, colW = (iw - 32) * 0.55;
+      const original = colL + colW / 2 - 40 - H / 2;
+      const left = Math.min(boxLeft, textRight + GAP + SLACK - POSE_L * H, original);
+      av.style.left = `${left - vr.left}px`;
+      if (glow) glow.style.left = `${left - vr.left + H / 2 - glow.getBoundingClientRect().width / 2}px`;
+    };
+    fit(); addEventListener('resize', fit); document.fonts?.ready.then(fit);
+    new ResizeObserver(fit).observe(hero);
+  }
+</script>
 <script>
   // Entrance animations play once per session: drop their classes as soon as they have run,
   // so switching back to Home (display: none -> block restarts CSS animations) never replays them.
@@ -539,14 +593,6 @@ const timeline = [
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     if (!(await copyEmail(b))) location.href = `mailto:${b.dataset.copy}`;
   }));
-  // Contact Me: copy the address first (a mailto link does nothing without a mail app), then try the mail app
-  document.querySelector<HTMLAnchorElement>('[data-hire]')?.addEventListener('click', async (e) => {
-    e.preventDefault();
-    const a = e.currentTarget as HTMLAnchorElement, b = document.querySelector<HTMLButtonElement>('[data-copy]');
-    if (b) await copyEmail(b);
-    location.href = a.href;
-  });
-
   // ---------- Home: cursor-responsive grid ----------
   const home = document.getElementById('home');
   if (home && !reduced && matchMedia('(pointer: fine)').matches) {
@@ -565,53 +611,81 @@ const timeline = [
     dispatchEvent(new CustomEvent('ic:look', { detail: { dir: el.dataset.look, ms: 1500 } }));
   }));
 
-  function openForm(focus = true) { openFormImpl(focus); }
-  const wrap = document.getElementById('enquiry-wrap');
-  const opener = document.getElementById('open-enquiry');
-  const openFormImpl = (focus = true) => {
-    if (!wrap || !opener) return;
-    if (cur !== 'contact') show('contact', { push: true });
-    wrap.hidden = false; opener.setAttribute('aria-expanded', 'true');
-    wrap.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    if (focus) wrap.querySelector<HTMLInputElement>('input[name=name]')?.focus({ preventScroll: true });
+  // ---------- Contact: Hire Me / Discuss a Project open their forms in a modal ----------
+  const dlgs = { hire: document.getElementById('hire-dlg') as HTMLDialogElement | null, project: document.getElementById('enquiry-dlg') as HTMLDialogElement | null };
+  const closeDlg = (d: HTMLDialogElement) => {
+    if (!d.open || d.classList.contains('closing')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.close(); return; }
+    d.classList.add('closing');
+    d.addEventListener('animationend', () => { d.classList.remove('closing'); d.close(); }, { once: true });
   };
-  opener?.addEventListener('click', () => (wrap?.hidden ? openFormImpl() : (wrap!.hidden = true, opener.setAttribute('aria-expanded', 'false'))));
-  if (location.hash === '#enquiry') openFormImpl(false);
+  const openDlg = (d: HTMLDialogElement | null, focus = true) => {
+    if (!d) return;
+    if (cur !== 'contact') show('contact', { push: true });
+    if (!d.open) d.showModal();
+    if (focus) d.querySelector<HTMLInputElement>('input[name=name]')?.focus();
+  };
+  function openForm(focus = true) { openDlg(dlgs.project, focus); }
+  Object.values(dlgs).forEach((d) => {
+    if (!d) return;
+    d.addEventListener('cancel', (e) => { e.preventDefault(); closeDlg(d); });             // Escape
+    d.addEventListener('click', (e) => { if (e.target === d) closeDlg(d); });                // backdrop (the dialog box itself, outside the form)
+    d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeDlg(d)));
+  });
+  document.getElementById('open-hire')?.addEventListener('click', () => openDlg(dlgs.hire));
+  document.getElementById('open-enquiry')?.addEventListener('click', () => openDlg(dlgs.project));
+  if (location.hash === '#enquiry') openDlg(dlgs.project, false);
 
-  const form = document.querySelector<HTMLFormElement>('#enquiry');
-  if (form) {
+  document.querySelectorAll<HTMLFormElement>('form.cform').forEach((form) => {
     const msg = form.querySelector<HTMLElement>('.status-msg')!;
     const btn = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const label = btn.innerHTML;
     const say = (t: string, kind = '') => { msg.textContent = t; msg.dataset.kind = kind; };
+    const hire = form.dataset.kind === 'hire';
+    form.addEventListener('input', () => { if (msg.dataset.kind === 'err' && form.checkValidity()) say(''); });
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       if (!form.checkValidity()) {
         form.classList.add('tried');
-        (form.querySelector(':invalid') as HTMLElement | null)?.focus();
-        say('Please fill in the required fields.', 'err');
+        const bad = form.querySelector(':invalid') as HTMLInputElement | null;
+        bad?.focus();
+        // say exactly what is wrong with the first invalid field
+        const name = bad?.closest('.f')?.querySelector('.lbl')?.textContent?.replace('*', '').trim() || 'This field';
+        const vs = bad?.validity;
+        say(vs?.valueMissing ? `${name} is required.`
+          : vs?.tooShort ? `${name} needs at least ${bad!.minLength} characters (${bad!.value.length} so far).`
+          : vs?.typeMismatch ? `Please enter a valid ${bad!.type === 'url' ? 'link (starting with https://)' : 'email address'}.`
+          : 'Please check the highlighted field.', 'err');
         return;
       }
       const data = new FormData(form);
       if (data.get('_gotcha')) return;
+      data.set('form', hire ? 'Hire me (recruiter)' : 'Project enquiry');
+      // subject line for the email the form service sends you (Formspree reads _subject)
+      data.set('_subject', hire ? `Hire me: ${data.get('role')} at ${data.get('company')}` : `Project enquiry: ${data.get('type')}`);
       const endpoint = form.dataset.endpoint;
+      const v = (k: string) => String(data.get(k) || '—');
       if (!endpoint) {
-        const v = (k: string) => String(data.get(k) || '—');
-        const body = `Name: ${v('name')}\nEmail: ${v('email')}\nCompany: ${v('company')}\nLooking for: ${v('type')}\nTimeline: ${v('timeline')}\nBudget: ${v('budget')}\n\n${v('message')}`;
-        location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(`Project enquiry: ${v('type')}`)}&body=${encodeURIComponent(body)}`;
+        const body = hire
+          ? `Name: ${v('name')}\nEmail: ${v('email')}\nCompany: ${v('company')}\nRole: ${v('role')}\nType: ${v('employment')}\nLocation: ${v('location')}\nJob link: ${v('link')}\n\n${v('message')}`
+          : `Name: ${v('name')}\nEmail: ${v('email')}\nCompany: ${v('company')}\nLooking for: ${v('type')}\nTimeline: ${v('timeline')}\nBudget: ${v('budget')}\n\n${v('message')}`;
+        const subject = hire ? `Opportunity: ${v('role')} at ${v('company')}` : `Project enquiry: ${v('type')}`;
+        location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
         say('Your email app should open with the details filled in.', 'ok');
         return;
       }
-      btn.disabled = true; say('Sending…');
+      btn.disabled = true; form.classList.add('busy'); btn.textContent = 'Sending…'; say('');
       try {
         const res = await fetch(endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
-        if (!res.ok) throw new Error(String(res.status));
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) { if (res.status === 400 && out.error) { say(out.error, 'err'); return; } throw new Error(String(res.status)); }
         form.reset(); form.classList.remove('tried');
-        say('Thank you! Your enquiry was sent. I\'ll get back to you soon.', 'ok');
+        say(hire ? 'Thank you! Your message was sent. I\'ll reply within 1–2 working days.' : 'Thank you! Your enquiry was sent. I\'ll get back to you soon.', 'ok');
       } catch {
         say(`Something went wrong. Please email ${form.dataset.email} directly.`, 'err');
-      } finally { btn.disabled = false; }
+      } finally { btn.disabled = false; form.classList.remove('busy'); btn.innerHTML = label; }
     });
-  }
+  });
 </script>
 </Base>
 
@@ -727,17 +801,35 @@ const timeline = [
   .contact { overflow: hidden; padding-top: clamp(28px, 5vh, 56px); background: radial-gradient(ellipse 50% 50% at 50% 20%, rgba(122,38,51,.16), transparent 70%); }
   .contact-in { position: relative; display: grid; justify-items: center; text-align: center; gap: 20px; }
   .ct { max-width: 22ch; }
-  .paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2vw, 24px); width: 100%; margin-top: 12px; text-align: left; }
-  .path { border: 1px solid var(--line); border-radius: 14px; background: rgba(19,13,15,.88); padding: clamp(22px, 2.6vw, 30px); display: grid; gap: 10px; justify-items: start; }
-  .path .idx { grid-column: auto; font-size: 12px; }
-  .path .btn { margin-top: 10px; }
-  .channels { list-style: none; display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 12px; width: 100%; margin-top: 8px; text-align: left; }
-  .channels a { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(19,13,15,.8); transition: border-color .25s, transform .25s; }
-  .channels a:hover { border-color: rgba(201,139,143,.5); transform: translateY(-2px); }
-  .channels svg { grid-row: 1 / 3; color: var(--rose); width: 20px; height: 20px; }
+  .ct-sub { color: #d8cbc2; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.6; max-width: 52ch; }
+  .ct-ctas { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .ct-ctas .btn { transition: transform .25s, border-color .25s, background-color .25s, box-shadow .25s; }
+  .ct-ctas .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -12px rgba(122,38,51,.8); }
+  .channels { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: clamp(12px, 3vh, 28px); }
+  .channels a, .channels .copy { display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(19,13,15,.7); color: #e6dad1; font: inherit; font-size: 14px; transition: border-color .25s, transform .25s, color .25s, background-color .25s; }
+  .channels a:hover, .channels .copy:hover { border-color: rgba(201,139,143,.55); color: var(--sand); background: rgba(90,26,36,.25); transform: translateY(-2px); }
+  .ct-hint { color: #8f8079; font-size: 12px; margin-top: -8px; }
+  .channels svg { color: var(--rose); width: 17px; height: 17px; }
   .lbl { color: #a89990; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; }
   .val { color: var(--text); font-size: 15px; overflow-wrap: anywhere; }
 
+  /* contact modals */
+  .cmodal { margin: auto; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; background: transparent; color: inherit; overflow: auto; }
+  .cmodal::backdrop { background: rgba(8,5,6,.72); backdrop-filter: blur(6px); }
+  .cmodal[open] { animation: cm-in .32s cubic-bezier(.2,.7,.2,1); }
+  .cmodal[open]::backdrop { animation: cm-fade .32s ease; }
+  .cmodal.closing { animation: cm-out .22s ease forwards; }
+  .cmodal.closing::backdrop { animation: cm-fade .22s ease reverse forwards; }
+  @keyframes cm-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+  @keyframes cm-out { to { opacity: 0; transform: translateY(12px) scale(.98); } }
+  @keyframes cm-fade { from { opacity: 0; } }
+  .cmodal .enquiry { margin: 0; grid-template-columns: 1fr; gap: 22px; background: #140e10; box-shadow: 0 30px 80px -20px rgba(0,0,0,.7); }
+  .cmodal .enq-foot { grid-column: auto; }
+  .cmodal .enq-head { position: relative; padding-right: 40px; }
+  .cm-x { position: absolute; top: -6px; right: -6px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; transition: color .2s, border-color .2s, transform .2s; }
+  .cm-x:hover { color: var(--sand); border-color: rgba(201,139,143,.5); transform: rotate(90deg); }
+  .cform.busy .fields { opacity: .6; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .cmodal[open], .cmodal[open]::backdrop, .cmodal.closing { animation: none; } }
   .enquiry { position: relative; margin-top: 24px; scroll-margin-top: 88px; border: 1px solid var(--line); border-radius: 16px; background: rgba(19,13,15,.88); padding: clamp(22px, 3.4vw, 40px); display: grid; grid-template-columns: .8fr 1.6fr; gap: 28px clamp(28px, 4vw, 56px); text-align: left; }
   .enq-head { display: grid; gap: 10px; align-content: start; }
   .enq-head .idx { grid-column: auto; }
@@ -751,6 +843,8 @@ const timeline = [
   .f input::placeholder, .f textarea::placeholder { color: #7d6f68; }
   .f input:focus, .f select:focus, .f textarea:focus { outline: none; border-color: var(--rose); box-shadow: 0 0 0 3px rgba(201,139,143,.15); }
   .tried .f :invalid { border-color: #c96b6b; }
+  /* keep browser autofill on the dark theme (Chrome paints it light blue otherwise) */
+  .f input:-webkit-autofill, .f input:-webkit-autofill:hover, .f input:-webkit-autofill:focus { -webkit-text-fill-color: var(--text); caret-color: var(--text); -webkit-box-shadow: 0 0 0 1000px #0f0a0b inset; transition: background-color 9999s; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .enq-foot { grid-column: 2; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
   .status-msg { font-size: 14px; color: var(--muted); min-height: 1.2em; }
@@ -781,6 +875,11 @@ const timeline = [
   :global(html.app) .screen { display: none; }
   :global(html.app[data-screen="home"]) #home, :global(html.app[data-screen="work"]) #work, :global(html.app[data-screen="expertise"]) #expertise,
   :global(html.app[data-screen="experience"]) #experience, :global(html.app[data-screen="contact"]) #contact { display: block; }
+  /* Expertise, Experience and Contact sit vertically centred in the screen (they scroll normally if taller) */
+  :global(html.app[data-screen="expertise"]) #expertise, :global(html.app[data-screen="experience"]) #experience,
+  :global(html.app[data-screen="contact"]) #contact { display: flex; flex-direction: column; justify-content: center; padding-block: 24px; }
+  #expertise > .wrap, #experience > .wrap, #contact > .wrap { width: 100%; }
+  #expertise .scr, #experience .scr, #contact .scr { padding-top: 0; }
   .scr { padding-top: clamp(22px, 4vh, 44px); display: grid; gap: clamp(16px, 2.6vh, 26px); }
   .scr-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 24px; }
   .idx { color: var(--rose); text-transform: uppercase; letter-spacing: .08em; grid-column: 1 / -1; }
@@ -925,28 +1024,25 @@ const timeline = [
   .hero-visual { position: relative; align-self: stretch; width: auto; height: auto; max-width: none; aspect-ratio: auto; z-index: 1; pointer-events: none; }
   .hero-visual .avatar { position: absolute; inset: auto; left: 50%; bottom: calc(-1 * (var(--pb) + var(--dock-h)));
     height: calc(.93 * (100dvh - var(--nav-h))); aspect-ratio: 1; transform: translateX(calc(-50% - 40px)); pointer-events: auto;
-    /* melt the cut-off at the shoulders into the background */
-    --H: calc(.93 * (100dvh - var(--nav-h)));
-    /* reserved zone: nothing of any pose is drawn left of the character column (fade starts mid-gap),
-       so turned poses with long hair can never run under the text */
-    --edge: calc(var(--H) / 2 + 40px - 50cqw);
-    -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12%), linear-gradient(to right, transparent calc(var(--edge) - 16px), #000 calc(var(--edge) + 28px));
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to top, transparent 0, #000 12%), linear-gradient(to right, transparent calc(var(--edge) - 16px), #000 calc(var(--edge) + 28px));
-    mask-composite: intersect; }
-  .hero-visual { container-type: inline-size; justify-self: stretch; }
-  /* text stays inside its 45% column so it never runs under the character */
-  .hero-copy { grid-template-columns: minmax(0, 1fr); }
-  .hero-copy .sub { max-width: min(54ch, 100%); }
+  }
+  .hero-visual { justify-self: stretch; }
+  .hero-copy .sub { max-width: 44ch; }
+  /* desktop placement is measured by the hero layout script (html.hero-fit) */
+  :global(html.hero-fit) .hero-visual .avatar, :global(html.hero-fit) .glow { transform: none; }
+  :global(html.hero-fit) .hero-in { grid-template-columns: minmax(0, 1fr) 0px; gap: 0; }
+  :global(html.hero-fit) .hero-copy { min-width: 0; }
+  :global(html.hero-fit) .hero-copy > * { max-width: 100%; }
+  :global(html.hero-fit) .hero-copy .h1 { width: auto; }
+  :global(html.hero-fit) .hero-copy .sub { max-width: min(44ch, 100%); }
   .glow { position: absolute; left: 50%; bottom: calc(-1 * (var(--pb) + var(--dock-h)) + 4%); height: calc(.86 * (100dvh - var(--nav-h))); aspect-ratio: 1;
     transform: translateX(calc(-50% - 40px)); z-index: 0; pointer-events: none; border-radius: 50%;
     background: radial-gradient(closest-side, rgba(122,38,51,.5), rgba(90,26,36,.26) 45%, rgba(90,26,36,.07) 72%, transparent);
     filter: blur(10px); animation: glow-breathe 7s ease-in-out infinite; }
   /* keep "Building scalable apps." on one line as before; the heading may run into the column gap */
-  @media (min-width: 1101px) { .hero-copy .h1 { width: 600px; max-width: none; } }
+  @media (min-width: 1101px) { .hero-copy .h1 { width: 600px; max-width: 100%; } }
   @media (min-width: 881px) and (max-height: 780px) {
-    .hero-copy { gap: 12px; }
-    .hero-in { --pb: 16px; padding-top: 16px; }
+    .hero-copy { gap: 10px; }
+    .hero-in { --pb: 4px; padding-top: 4px; }
   }
   @media (max-width: 1100px) and (min-width: 881px) {
     .hero-visual .avatar, .glow { height: calc(.8 * (100dvh - var(--nav-h))); transform: translateX(calc(-50% - 40px)); }
@@ -954,7 +1050,7 @@ const timeline = [
   @media (max-width: 880px) {
     .hero-in { grid-template-columns: 1fr; }
     .hero-visual { order: -1; height: min(500px, 92vw, 48dvh); }
-    .hero-visual .avatar { bottom: 0; height: 100%; transform: translateX(-50%); -webkit-mask-image: linear-gradient(to top, transparent 0, #000 9%); mask-image: linear-gradient(to top, transparent 0, #000 9%); }
+    .hero-visual .avatar { bottom: 0; height: 100%; transform: translateX(-50%); }
     .glow { bottom: 0; height: 100%; transform: translateX(-50%); }
   }
   @keyframes glow-breathe { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
@@ -1042,20 +1138,13 @@ const timeline = [
   .edu li { display: grid; gap: 3px; }
 
   /* contact */
-  .channels .copy { position: relative; width: 100%; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 16px 18px; text-align: left; border: 1px solid var(--line); border-radius: 12px; background: rgba(19,13,15,.8); color: inherit; font: inherit; cursor: copy; transition: border-color .25s, transform .25s; }
-  .channels .copy:hover { border-color: rgba(201,139,143,.5); transform: translateY(-2px); }
+  .channels .copy { position: relative; cursor: copy; }
   .channels .copy:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
-  .channels .copy svg { grid-row: 1 / 3; color: var(--rose); width: 20px; height: 20px; }
   .copied { position: absolute; right: 12px; top: 10px; padding: 3px 8px; border-radius: 99px; background: rgba(127,191,142,.15); color: #9ccfa8; font-size: 11.5px; opacity: 0; transform: translateY(4px); pointer-events: none; }
   .copy.done .copied { animation: copied 2s ease both; }
   @keyframes copied { 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
-  .bye { display: flex; align-items: center; gap: 16px; margin-top: clamp(8px, 3vh, 28px); }
-  .bye-av { position: relative; width: 72px; height: 72px; border-radius: 50%; overflow: visible; }
-  .bye-av img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; object-position: 50% 28%; background: #2a1d20; border: 1px solid rgba(201,139,143,.4); }
   .wave { position: absolute; right: -10px; bottom: -2px; font-size: 26px; transform-origin: 70% 80%; animation: wave 2.4s ease-in-out infinite; }
   @keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } }
-  .bye p { font-family: var(--display); font-size: clamp(18px, 1.8vw, 22px); color: #e6dad1; text-align: left; }
-  .bye p span { color: var(--rose); }
 
   @media (max-width: 980px) {
     .eco { grid-template-columns: 1fr; }
@@ -1082,7 +1171,6 @@ const timeline = [
     .enquiry { grid-template-columns: 1fr; }
     .enq-foot { grid-column: auto; }
     .hero-in { grid-template-columns: 1fr; min-height: 0; padding-top: 40px; gap: 24px; }
-    .paths { grid-template-columns: 1fr; }
   }
   @media (max-width: 680px) {
     .channels { grid-template-columns: 1fr; }
