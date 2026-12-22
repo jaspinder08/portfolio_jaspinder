@@ -1029,7 +1029,7 @@ const timeline = [
     .menu-open .menu-btn span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
     .menu-open .menu-btn span:nth-child(2) { opacity: 0; }
     .menu-open .menu-btn span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-    .tabs { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 2px; padding: 10px 16px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0 0 16px 16px; background: #130d0f; box-shadow: 0 24px 40px rgba(0,0,0,.45); max-height: calc(100dvh - var(--nav-h)); overflow-y: auto;
+    .tabs { position: absolute; top: calc(100% + 8px); left: clamp(20px, 4vw, 40px); right: clamp(20px, 4vw, 40px); flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: #130d0f; box-shadow: 0 24px 40px rgba(0,0,0,.45); max-height: calc(100dvh - var(--nav-h) - 24px); overflow-y: auto;
       visibility: hidden; opacity: 0; transform: translateY(-10px); transition: opacity .22s, transform .3s cubic-bezier(.2,.7,.2,1), visibility 0s .3s; }
     .menu-open .tabs { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
     .tabs a { height: 48px; padding: 0 14px; font-size: 16px; }
