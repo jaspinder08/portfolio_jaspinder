@@ -136,8 +136,8 @@ let n = 0;
         if (action === 'terminal') return document.querySelector<HTMLElement>('[data-terminal-open]')?.click();
         if (action === 'enquiry') { const b = document.getElementById('open-enquiry'); return b ? b.click() : void (location.href = '/#enquiry'); }
         const id = href.split('#')[1];
-        if (location.pathname === '/') location.hash = id; // the home page router switches screens on hashchange
-        else location.href = href;
+        const link = document.querySelector<HTMLElement>(`[data-nav="${id}"]`); // on the home page: same as the menu link
+        if (link) link.click(); else if (location.pathname === '/') location.hash = id; else location.href = href;
         return;
       }
       if (!e) it.click();

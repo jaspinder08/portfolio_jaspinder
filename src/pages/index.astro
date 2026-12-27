@@ -7,7 +7,7 @@ import Terminal from '../components/Terminal.astro';
 import CommandPalette from '../components/CommandPalette.astro';
 import Assistant from '../components/Assistant.astro';
 import Preloader from '../components/Preloader.astro';
-import { profile, projects, experience, educationList, skills } from '../data/content';
+import { profile, projects, experience, educationList, skills, process as steps, tools } from '../data/content';
 import { brand, ui } from '../lib/icons';
 import { existsSync } from 'node:fs';
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -18,12 +18,7 @@ const year = new Date().getFullYear();
 // both forms post to the Vercel function in src/pages/api/contact.ts (emails you through Resend)
 const formEndpoint = import.meta.env.PUBLIC_FORM_ENDPOINT || '/api/contact';
 const projectTypes = ['Mobile app (Flutter)', 'Web app', 'Backend / API', 'UI/UX design', 'Full-time role', 'Something else'];
-const stats = [
-  { v: '3+', l: 'Years of experience' },
-  { v: String(projects.length), l: 'Featured projects' },
-  { v: 'Android & iOS', l: 'Development' },
-];
-const monogram = (n: string) => n.replace(/[^A-Za-z ]/g, ' ').split(/\s+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+const [roleA, roleB] = profile.role.split(' · ');
 const screens = [
   { id: 'home', label: 'Home' },
   { id: 'work', label: 'Projects' },
@@ -34,65 +29,38 @@ const screens = [
 const gallery = (p: (typeof projects)[number]) => p.screens
   ? JSON.stringify({ title: p.title, web: p.kind === 'web', screens: p.screens.map((sc) => ({ src: `/projects/${sc.src}.webp`, caption: sc.caption })) })
   : undefined;
-// What each technology is (general descriptions, not claims). Related projects are matched from project data.
-const techDesc: Record<string, string> = {
-  'Flutter': "Google's UI toolkit for building natively compiled iOS and Android apps from a single Dart codebase.",
-  'Dart': 'The language behind Flutter: typed, null-safe and compiled ahead of time for fast apps.',
-  'Android': "Google's mobile platform. Apps built, tested and released for Android devices.",
-  'iOS': "Apple's mobile platform. Apps built, tested and released for iPhone.",
-  'Clean Architecture': 'Separates domain, data and presentation layers so business logic stays testable and framework-independent.',
-  'MVVM': 'Model–View–ViewModel: keeps the UI declarative and moves state and logic into view models.',
-  'Riverpod': 'Compile-safe state management and dependency injection for Flutter.',
-  'Bloc / Cubit': 'Event- and state-driven state management for predictable, testable Flutter features.',
-  'GetX': 'A lightweight Flutter package combining state management, routing and dependency injection.',
-  'Python': 'General-purpose language used for backend services, scripts and background workers.',
-  'FastAPI': 'A modern, high-performance Python framework for building typed REST APIs.',
-  'PostgreSQL': 'A reliable open-source relational database with strong SQL and JSON support.',
-  'MongoDB': 'A document database for flexible, schema-light data.',
-  'Redis': 'An in-memory data store used for caching, queues and pub/sub.',
-  'Firebase': "Google's app platform: authentication, push notifications, analytics and more.",
-  'REST APIs': 'Resource-based HTTP APIs connecting mobile apps and servers.',
-  'WebSockets': 'Persistent two-way connections for real-time data such as live dashboards.',
-  'Git': 'Version control for branching, code review and collaborative development.',
-  'Docker': 'Containers that package services with their dependencies for consistent deployments.',
-  'Azure DevOps': 'Boards, repos and pipelines for planning work and automating builds.',
-  'CI/CD': 'Automated build, test and release pipelines from commit to production.',
-  'Google Play Store': 'Publishing, testing tracks and releases for Android apps.',
-  'App Store': 'App Store Connect, TestFlight and review for iOS releases.',
-};
-const projText = projects.map((p) => ({ p, text: [p.summary, p.contribution, p.overview, ...(p.stack ?? []), ...(p.tags ?? []), ...(p.highlights ?? [])].join(' ').toLowerCase() }));
-const related = (name: string) => {
-  const terms = name.toLowerCase().split(/\s*\/\s*/).map((t) => t.replace(/s$/, ''));
-  return projText.filter(({ text }) => terms.some((t) => new RegExp(`(^|[^a-z])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text))).map(({ p }) => p);
-};
-// Expertise ecosystem: the core stack around the centre node (everything else is listed beside it).
-const orbit = ['Flutter', 'Dart', 'Riverpod', 'FastAPI', 'PostgreSQL', 'Redis', 'Docker', 'Firebase'];
-const hue: Record<string, string> = { Flutter: '#8fb3d9', Dart: '#7fa8c9', Riverpod: '#a6a3d6', FastAPI: '#86bfa8', PostgreSQL: '#8fa6c9', Redis: '#d08a8a', Docker: '#8ea9d1', Firebase: '#d9b37a' };
-const allTech = skills.flatMap((s) => s.items.map((t) => ({ ...t, cat: s.title })));
-const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const techNames = allTech.map((t) => t.name);
+// Tools I use: the everyday ones as tiles, the rest of the stack listed under them
+const toolIcon: Record<string, string> = { Flutter: 'siFlutter', Dart: 'siDart', Firebase: 'siFirebase', Figma: 'siFigma', WordPress: 'siWordpress', GitHub: 'siGithub', Postman: 'siPostman', 'Android Studio': 'siAndroidstudio', Docker: 'siDocker', FastAPI: 'siFastapi', PostgreSQL: 'siPostgresql' };
+const alsoUsed = skills.map((s) => ({ title: s.title, items: s.items.map((t) => t.name).filter((n) => !tools.includes(n)) })).filter((s) => s.items.length);
+const stepIcon = [
+  '<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/>',
+  '<path d="m4 20 1-4.500L16 4.500l3.500 3.500L8.500 19 4 20ZM13.500 7l3.500 3.500"/>',
+  '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.500 5l-3 14"/>',
+  '<path d="M12 15.500V4M7.500 8.500 12 4l4.500 4.500M4 14.500V20h16v-5.500"/>',
+];
+const star = 'M12 1.5c.9 6.6 3.9 9.6 10.5 10.5-6.600.9-9.600 3.900-10.500 10.500C11.100 15.900 8.100 12.900 1.500 12 8.100 11.100 11.100 8.100 12 1.500Z';
+const techNames = skills.flatMap((s) => s.items.map((t) => t.name));
 const roleTags = (e: (typeof experience)[number]) => {
   const text = [e.desc, ...(e.points ?? [])].join(' ').toLowerCase();
   const found = techNames.filter((n) => n.toLowerCase().split(/\s*\/\s*/).some((t) => new RegExp(`(^|[^a-z])${t.replace(/s$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(text)));
   return [...new Set([...(e.tags ?? []), ...found])];
 };
-const timeline = [
-  ...experience.map((e) => ({ kind: 'Experience', key: slugify(e.role), period: e.period, title: e.role, sub: `${e.company} · ${e.location}`, desc: e.desc, points: e.points ?? [] })),
-  ...educationList.map((e) => ({ kind: 'Education', key: slugify(e.degree), period: e.period, title: e.degree, sub: e.school, desc: '', points: [] as string[] })),
-];
 ---
 <Base title={`${profile.name} · Software Engineer (Flutter, FastAPI)`} description={profile.intro}>
+  <link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&text=PORTFLI&display=block" />
+  <link slot="head" rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=Herr+Von+Muellerhoff&text=${encodeURIComponent([...new Set(profile.name + 'Amazing')].join(''))}&display=swap`} />
   <script is:inline slot="head">
     (function () {
       var h = document.documentElement, k = location.hash.slice(1);
-      var ids = ['home', 'work', 'expertise', 'experience', 'contact'], alias = { top: 'home', projects: 'work', enquiry: 'contact' };
       h.classList.add('app');
-      h.dataset.screen = ids.indexOf(k) > -1 ? k : alias[k] || 'home';
       try {
         var rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!sessionStorage.getItem('jk-intro') && !k && !rm) h.classList.add('pl-on');
-        // character entrance: first visit of the session only
-        if (!sessionStorage.getItem('jk-char') && !rm) { h.classList.add('char-in'); sessionStorage.setItem('jk-char', '1'); }
+        if (!sessionStorage.getItem('jk-intro') && !k && !rm) {
+          h.classList.add('pl-on');
+          setTimeout(function () { h.classList.remove('pl-on'); }, 12000); // never leave the page covered if the scene fails
+        }
+        // character entrance: first visit of the session only, and only when the intro (which has its own) is not shown
+        if (!sessionStorage.getItem('jk-char') && !rm) { if (!h.classList.contains('pl-on')) h.classList.add('char-in'); sessionStorage.setItem('jk-char', '1'); }
       } catch (e) {}
     })();
   </script>
@@ -117,54 +85,50 @@ const timeline = [
   <main id="app">
     <!-- 01 HOME -->
     <section id="home" class="screen hero" aria-label="Home">
-      <div class="grid-bg" aria-hidden="true"></div>
-      <div class="grid-glow" aria-hidden="true"></div>
-      <div class="wrap hero-in">
-        <div class="hero-copy">
-          <p class="status"><span class="live" aria-hidden="true"></span>Open to new opportunities</p>
-          <p class="hello">Hi, I'm <strong>{profile.name}</strong></p>
-          <p class="mono kicker">{profile.role}</p>
-          <h1 class="h1" tabindex="-1">More than just screens.{" "}<span class="h1-2">I build what makes<br />them work.</span></h1>
-          <p class="sub">{profile.intro}</p>
-          <div class="ctas">
-            <a class="btn primary" href="#work" data-gaze data-look="down">Explore My Work <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></a>
-            <a class="btn" href={profile.resume} download data-gaze>Download Résumé <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.download} /></a>
-          </div>
-          <dl class="stats">
-            {stats.map((st) => <div><dt>{st.l}</dt><dd>{st.v}</dd></div>)}
-          </dl>
-        </div>
+      <div class="hero-in">
+        <p class="edge edge-l">{roleA}</p>
+        <p class="edge edge-r">{roleB}</p>
+        {/* the word is drawn to fill its box exactly, whatever the screen's shape */}
+        <svg class="word" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><text x="0" y="100" textLength="1000" lengthAdjust="spacingAndGlyphs">PORTFOLIO</text></svg>
         <div class="hero-visual">
           <div class="glow" aria-hidden="true"></div>
           <div class="avatar"><InteractiveCharacter alt={`3D avatar of ${profile.name}`} /></div>
+        </div>
+        <div class="hero-copy copy-l">
+          <h1 class="lead" tabindex="-1">More than just screens.{' '}<span>I build what makes</span>{' '}<span>them work.</span></h1>
+          <p class="status">Open to new opportunities <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.9 6.6 3.9 9.6 10.5 10.5-6.6.9-9.6 3.9-10.5 10.5C11.1 15.9 8.100 12.900 1.500 12 8.100 11.100 11.100 8.100 12 1.500Z" /></svg></p>
+          <p class="sign">{profile.name}</p>
+        </div>
+        <div class="hero-copy copy-r">
+          <p class="sub">{profile.intro}</p>
+          <div class="ctas">
+            <a class="btn primary" href="#work" data-gaze data-look="down">Explore My Work <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></a>
+            <a class="btn" href={profile.resume} download data-gaze aria-label="Download Résumé">Résumé <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.download} /></a>
+          </div>
+          <p class="facts"><span>Android &amp; iOS<br />3+ years · {projects.length} projects</span><i aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="2.500" /><path d="M11 18.500h2" /></svg></i></p>
         </div>
       </div>
     </section>
 
     <!-- 02 PROJECTS -->
     <section id="work" class="screen" aria-labelledby="work-h">
-      <div class="amb" aria-hidden="true"></div>
-      <div class="wrap scr">
-        <div class="scr-head">
-          <h2 class="h2" id="work-h" tabindex="-1">Products I've built</h2>
-          <p class="mono count">{pad(projects.length)} projects</p>
+      <img class="bloom b1" src="/flower.webp" alt="" width="900" height="900" loading="lazy" decoding="async" />
+      <img class="bloom b2" src="/flower.webp" alt="" width="900" height="900" loading="lazy" decoding="async" />
+      <div class="wrap"><div class="sheet">
+        <div class="ph">
+          <h2 class="pt" id="work-h" tabindex="-1">Selected projects <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d={star} /></svg></h2>
+          <p class="ph-note">{projects.length} projects</p>
         </div>
         <div class="pgrid" data-view="grid">
-          {projects.map((p, i) => {
+          {projects.map((p) => {
             const img = mockup(p.slug);
-            const wideRow = i === projects.length - 1 && projects.length % 2 === 1;
-            return wideRow ? (
-              <button type="button" class="pcard row" data-open={p.slug} style={`--tint:${p.tint}`}>
-                <svg class="pc-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
-                <span class="pc-txt"><span class="pc-t">{p.title}</span><span class="pc-c">{p.category}</span></span>
-                <svg class="pc-go" viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrowUpRight} />
-              </button>
-            ) : (
+            return (
               <button type="button" class="pcard" data-open={p.slug} style={`--tint:${p.tint}`}>
+                <span class="pc-txt"><span class="pc-t">{p.title}</span><span class="pc-c">{p.category}</span></span>
                 <span class="pc-img">
                   {img ? <img src={img} alt="" width="1600" height="1000" loading="lazy" decoding="async" /> : <span class="shot-empty mono">screens coming soon</span>}
                 </span>
-                <span class="pc-txt"><span class="pc-t">{p.title}</span><span class="pc-c">{p.category}</span></span>
+                <span class="pc-tags">{p.stack.map((t) => <span>{t}</span>)}</span>
                 <svg class="pc-go" viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrowUpRight} />
               </button>
             );
@@ -214,64 +178,46 @@ const timeline = [
             })}
           </div>
         </div>
-      </div>
+      </div></div>
     </section>
 
     <!-- 03 EXPERTISE -->
-    <section id="expertise" class="screen" aria-labelledby="expertise-h">
-      <div class="wrap scr">
-        <div class="scr-head">
-          <h2 class="h2" id="expertise-h" tabindex="-1">My technology ecosystem</h2>
+    <section id="expertise" class="screen" aria-label="My process and tools">
+      <img class="bloom b3" src="/flower.webp" alt="" width="900" height="900" loading="lazy" decoding="async" />
+      <div class="wrap"><div class="sheet duo">
+        <div class="process">
+          <div class="ph bare"><h2 class="pt" id="expertise-h" tabindex="-1">My process <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d={star} /></svg></h2></div>
+          <ol class="steps">
+            {steps.map((st, i) => <li><svg viewBox="0 0 24 24" aria-hidden="true" set:html={stepIcon[i]} /><div><h3>{st.title}</h3><p>{st.desc}</p></div></li>)}
+          </ol>
+          <div class="arc" aria-hidden="true"></div>
+          <img class="flower" src="/flower.webp" alt="" width="900" height="900" loading="lazy" decoding="async" />
+          <p class="motto">From the first idea to a finished app.</p>
         </div>
-        <div class="eco">
-          <div class="orbit" style={`--n:${orbit.length}`}>
-            <svg class="links" viewBox="-100 -100 200 200" aria-hidden="true">
-              <circle class="ring" r="78" />
-              {orbit.map((t, k) => { const a = (k / orbit.length) * Math.PI * 2 - Math.PI / 2; return <line class="ln" data-ln={slugify(t)} x1="0" y1="0" x2={(Math.cos(a) * 78).toFixed(2)} y2={(Math.sin(a) * 78).toFixed(2)} />; })}
-            </svg>
-            <div class="core" aria-hidden="true"><span class="core-jk">JK</span><span class="core-s">Engineering</span></div>
-            {orbit.map((t, k) => { const a = (k / orbit.length) * Math.PI * 2 - Math.PI / 2; return (
-              <button type="button" class="node" data-tech={slugify(t)} aria-pressed={k === 0 ? 'true' : 'false'} aria-controls="tech-detail"
-                style={`--x:${(50 + Math.cos(a) * 39).toFixed(2)}%;--y:${(50 + Math.sin(a) * 39).toFixed(2)}%;--h:${hue[t] ?? 'var(--rose)'};--k:${k}`}>{t}</button>
+        <div class="toolbox">
+          <div class="ph bare"><h2 class="pt">Tools I use <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d={star} /></svg></h2></div>
+          <ul class="tiles">
+            {tools.map((t) => { const m = toolIcon[t] ? brand(toolIcon[t]) : undefined; return (
+              <li>{m ? <svg class="tico" viewBox="0 0 24 24" aria-hidden="true"><path d={m.path} /></svg> : <svg class="tline-ico" viewBox="0 0 24 24" aria-hidden="true" set:html={stepIcon[2]} />}{t}</li>
             ); })}
-          </div>
-          <div class="eco-side">
-            <div class="dash-detail" id="tech-detail" aria-live="polite">
-              {allTech.map((t, i) => { const m = t.icon ? brand(t.icon) : undefined; const rel = related(t.name); return (
-                <div class="td" data-td={slugify(t.name)} hidden={i !== 0}>
-                  <div class="td-head">
-                    {m ? <svg class="tico big" viewBox="0 0 24 24" aria-hidden="true"><path d={m.path} /></svg> : <span class="tico big mono" aria-hidden="true">{monogram(t.name)}</span>}
-                    <div><h3 class="h3 sm">{t.name}</h3><p class="mono xcode">{t.cat}</p></div>
-                  </div>
-                  <p class="td-desc">{techDesc[t.name] ?? ''}</p>
-                  {rel.length > 0 && <p class="td-rel">Used in {rel.map((p, n) => <>{n > 0 && (n === rel.length - 1 ? ' and ' : ', ')}<a href={`/work/${p.slug}`}>{p.title}</a></>)}</p>}
-                </div>
-              ); })}
-            </div>
-            <div class="stack">
-              {skills.map((s) => (
-                <div class="stack-g">
-                  <p class="mono xcode">{s.title}</p>
-                  <ul class="chips">{s.items.map((t) => <li><button type="button" class="mono" data-tech={slugify(t.name)} aria-pressed="false" aria-controls="tech-detail">{t.name}</button></li>)}</ul>
-                </div>
-              ))}
-            </div>
-          </div>
+          </ul>
+          <dl class="also">
+            {alsoUsed.map((g) => <div><dt>{g.title}</dt><dd>{g.items.join(', ')}</dd></div>)}
+          </dl>
         </div>
-      </div>
+      </div></div>
     </section>
 
     <!-- 04 EXPERIENCE -->
     <section id="experience" class="screen" aria-labelledby="experience-h">
-      <div class="tl-bg" aria-hidden="true"></div>
-      <div class="wrap scr">
-        <div class="scr-head">
-          <h2 class="h2" id="experience-h" tabindex="-1">Where I've worked</h2>
+      <div class="wrap"><div class="sheet">
+        <div class="ph">
+          <h2 class="pt" id="experience-h" tabindex="-1">Where I've worked <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d={star} /></svg></h2>
         </div>
         <div class="career">
           <ol class="tline">
             {experience.map((e, i) => (
-              <li class="job" style={`--i:${i}`}>
+              <li class="job">
                 <span class="dot" aria-hidden="true"></span>
                 <p class="mono period">{e.period}{i === 0 && <span class="now">Current</span>}</p>
                 <h3 class="h3">{e.role}</h3>
@@ -285,34 +231,39 @@ const timeline = [
             ))}
           </ol>
           <aside class="edu" aria-labelledby="edu-h">
-            <p class="mono idx" id="edu-h">Education</p>
+            <h3 class="edu-t" id="edu-h">Education</h3>
             <ul>
-              {educationList.map((ed) => <li><p class="mono period">{ed.period}</p><h3 class="h3 xs">{ed.degree}</h3><p class="co">{ed.school}</p></li>)}
+              {educationList.map((ed) => <li><p class="mono period">{ed.period}</p><h4 class="h3 xs">{ed.degree}</h4><p class="co">{ed.school}</p></li>)}
             </ul>
           </aside>
         </div>
-      </div>
+      </div></div>
     </section>
 
     <!-- 05 CONTACT -->
     <section id="contact" class="screen contact" aria-labelledby="contact-h">
-      <div class="grid-bg soft" aria-hidden="true"></div>
-      <div class="wrap contact-in">
-        <h2 class="h2 ct" id="contact-h" tabindex="-1">Good work starts with a conversation.</h2>
-        <p class="ct-sub">Hiring for a Flutter or backend role, or have an app you want to build? Tell me a little about it and I'll get back to you within 1–2 working days.</p>
-        <div class="ct-ctas">
-          <button class="btn primary lg" type="button" id="open-hire" aria-haspopup="dialog" aria-controls="hire-dlg" data-gaze>Hire Me <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
-          <button class="btn lg" type="button" id="open-enquiry" aria-haspopup="dialog" aria-controls="enquiry-dlg" data-gaze>Discuss a Project <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
+      <img class="bloom b4" src="/flower.webp" alt="" width="900" height="900" loading="lazy" decoding="async" />
+      <div class="wrap"><div class="sheet">
+        <div class="ct-grid">
+          <h2 class="ct" id="contact-h" tabindex="-1">Let's create something <em>Amazing</em></h2>
+          <div class="ct-main">
+            <p class="ct-t">I'm open to new opportunities</p>
+            <p class="ct-sub">Hiring for a Flutter or backend role, or have an app you want to build? Tell me a little about it and I'll get back to you within 1–2 working days.</p>
+            <div class="ct-ctas">
+              <button class="btn primary" type="button" id="open-hire" aria-haspopup="dialog" aria-controls="hire-dlg" data-gaze>Hire Me <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
+              <button class="btn" type="button" id="open-enquiry" aria-haspopup="dialog" aria-controls="enquiry-dlg" data-gaze>Discuss a Project <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.arrow} /></button>
+            </div>
+          </div>
+          <ul class="channels">
+            <li><button type="button" class="copy" data-copy={profile.email} title="Click to copy"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.mail} /><span class="val">{profile.email}</span><span class="copied mono" aria-hidden="true">Copied ✓</span></button></li>
+            <li><a href={profile.linkedin} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.linkedin} /><span class="val">LinkedIn</span></a></li>
+            <li><a href={profile.github} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.github} /><span class="val">GitHub</span></a></li>
+            <li><a href={profile.whatsapp} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.whatsapp} /><span class="val">WhatsApp</span></a></li>
+          </ul>
         </div>
-        <ul class="channels">
-          <li><button type="button" class="copy" data-copy={profile.email} aria-describedby="copy-note"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.mail} /><span class="val">{profile.email}</span><span class="copied mono" aria-hidden="true">Copied ✓</span></button></li>
-          <li><a href={profile.linkedin} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.linkedin} /><span class="val">LinkedIn</span></a></li>
-          <li><a href={profile.github} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.github} /><span class="val">GitHub</span></a></li>
-          <li><a href={profile.whatsapp} target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ui.whatsapp} /><span class="val">WhatsApp</span></a></li>
-        </ul>
-        <p class="ct-hint mono">Click the email to copy it</p>
-        <p id="copy-note" class="sr" role="status" aria-live="polite"></p>
-      </div>
+        <p class="thanks">Thank you for visiting <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d={star} /></svg></p>
+      </div></div>
+      <p id="copy-note" class="sr" role="status" aria-live="polite"></p>
       <dialog class="cmodal" id="hire-dlg" aria-labelledby="hire-t">
         <form id="hire-form" class="enquiry cform" action={formEndpoint || undefined} method="post" data-endpoint={formEndpoint} data-email={profile.email} data-kind="hire" novalidate>
           <div class="enq-head">
@@ -378,65 +329,16 @@ const timeline = [
   <Assistant />
 
 <script>
-  // Hero layout (desktop): the character keeps its size and is placed from the measured extent of all nine poses
-  // (incl. their alignment offsets, parallax and the smile scale), so no pose can reach the text: there is always
-  // a 40px gap, nothing is masked or faded, and nothing runs off the right edge. If space is short the text column
-  // narrows (it wraps) instead of the character overlapping it.
-  {
-    const html = document.documentElement;
-    const hero = document.querySelector<HTMLElement>('.hero');
-    const copy = document.querySelector<HTMLElement>('.hero-copy');
-    const vis = document.querySelector<HTMLElement>('.hero-visual');
-    const av = vis?.querySelector<HTMLElement>('.avatar');
-    const glow = vis?.querySelector<HTMLElement>('.glow');
-    const POSE_L = 0.16, POSE_R = 0.97; // left: reserve for the front-facing poses; the look-right hair may pass behind the text edge
-    const SLACK = 4, GAP = 28, EDGE = 6; // SLACK: 6px parallax + smile scale
-    const fit = () => {
-      if (!hero || !copy || !vis || !av) return;
-      if (innerWidth < 881) { html.classList.remove('hero-fit'); copy.style.maxWidth = ''; av.style.left = ''; if (glow) glow.style.left = ''; return; }
-      html.classList.add('hero-fit');
-      copy.style.maxWidth = '';
-      const H = av.getBoundingClientRect().height, vr = vis.getBoundingClientRect(), hr = hero.getBoundingClientRect();
-      // stand the character as far right as the screen allows; the text gets everything left of it
-      const boxLeft = hr.right - EDGE - SLACK - POSE_R * H;
-      const textMax = boxLeft + POSE_L * H - SLACK - GAP;           // right edge the text must stay inside
-      const cl = copy.getBoundingClientRect().left;
-      copy.style.maxWidth = `${Math.max(260, textMax - cl)}px`;
-      // then pull the character in to the text that is actually drawn (wrapped lines end short of the column),
-      // so there is no empty band between them: just the gap
-      let textRight = cl;
-      for (const el of copy.children) {
-        const r = document.createRange(); r.selectNodeContents(el);
-        textRight = Math.max(textRight, r.getBoundingClientRect().right);
-      }
-      // original composition: character centred 40px left of the middle of the 55% column of the 1200px container
-      const inn = hero.querySelector<HTMLElement>('.hero-in')!, ir = inn.getBoundingClientRect(), ps = getComputedStyle(inn);
-      const iw = ir.width - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
-      const colL = ir.left + parseFloat(ps.paddingLeft) + (iw - 32) * 0.45 + 32, colW = (iw - 32) * 0.55;
-      const original = colL + colW / 2 - 40 - H / 2;
-      const left = Math.min(boxLeft, textRight + GAP + SLACK - POSE_L * H, original);
-      av.style.left = `${left - vr.left}px`;
-      if (glow) glow.style.left = `${left - vr.left + H / 2 - glow.getBoundingClientRect().width / 2}px`;
-    };
-    fit(); addEventListener('resize', fit); document.fonts?.ready.then(fit);
-    new ResizeObserver(fit).observe(hero);
-  }
-</script>
-<script>
-  // Entrance animations play once per session: drop their classes as soon as they have run,
-  // so switching back to Home (display: none -> block restarts CSS animations) never replays them.
+  // Entrance animations play once per session: drop their classes as soon as they have run.
   {
     const html = document.documentElement;
     const stage = document.querySelector('.ic-stage');
     const offIn = (e: Event) => { if ((e as AnimationEvent).animationName.includes('ic-in')) { html.classList.remove('char-in'); stage?.removeEventListener('animationend', offIn); } };
     stage?.addEventListener('animationend', offIn);
-    const v = document.querySelector('.hero-visual');
-    const offPl = (e: Event) => { if ((e as AnimationEvent).animationName.includes('pl-char')) { setTimeout(() => html.classList.remove('pl-intro'), 300); v?.removeEventListener('animationend', offPl); } };
-    v?.addEventListener('animationend', offPl);
   }
 </script>
 <script>
-  // ---------- Screen router: one section at a time, hash URLs, history, keys, swipe ----------
+  // ---------- One scrolling page: menu links jump to sections, the menu and URL follow the scroll ----------
   const html = document.documentElement;
   const ids = ['home', 'work', 'expertise', 'experience', 'contact'];
   const names = ['Home', 'Projects', 'Expertise', 'Experience', 'Contact'];
@@ -444,8 +346,8 @@ const timeline = [
   const parse = (h: string) => { const k = h.replace(/^#/, ''); return ids.includes(k) ? k : alias[k] ?? (k ? null : 'home'); };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pad = (n: number) => String(n).padStart(2, '0');
-  let cur = html.dataset.screen || 'home';
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let cur = 'home';
+  if ('scrollRestoration' in history) history.scrollRestoration = 'auto'; // a refresh keeps your place
 
   const sync = () => {
     const i = ids.indexOf(cur);
@@ -456,24 +358,95 @@ const timeline = [
     document.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => { b.disabled = (b.dataset.step === '-1' && i === 0) || (b.dataset.step === '1' && i === ids.length - 1); });
     document.title = i === 0 ? document.title.replace(/^[^·]+· (?=Jaspinder)/, '') : `${names[i]} · ${document.title.replace(/^[^·]+· (?=Jaspinder)/, '')}`;
   };
-  const show = (id: string, { push = false, focus = false } = {}) => {
-    if (push) history.pushState(null, '', id === 'home' ? location.pathname : `#${id}`);
-    if (id === cur) { scrollTo({ top: 0 }); return; }
-    // leaving Home ends the one-time entrance for good, even if its animation never got to finish
-    if (cur === 'home') html.classList.remove('char-in', 'pl-intro');
-    const dir = Math.sign(ids.indexOf(id) - ids.indexOf(cur));
-    cur = id; html.dataset.screen = id; sync();
-    scrollTo({ top: 0 });
+  const sections = ids.map((id) => document.getElementById(id)!);
+  let jumping = 0;                          // timer while a menu jump is scrolling: the highlight stays on its target
+  const show = (id: string, { push = false, focus = false, smooth = !reduced } = {}) => {
+    const url = id === 'home' ? location.pathname : `#${id}`;
+    if (push && location.hash !== (id === 'home' ? '' : url)) history.pushState(null, '', url);
+    clearTimeout(jumping); jumping = window.setTimeout(landed, 1500);
+    if (id !== cur) { cur = id; sync(); }
     const el = document.getElementById(id)!;
-    if (!reduced) el.animate(
-      [{ opacity: 0, transform: `translateX(${dir * 36}px)`, filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
-      { duration: 460, easing: 'cubic-bezier(.2,.7,.2,1)' });
     if (focus) el.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true });
+    el.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' });
   };
+  // The current section is the last one whose top has passed 40% of the screen (the last section at the very bottom)
+  const spy = () => {
+    if (jumping) return;
+    let id = ids[0];
+    sections.forEach((el, i) => { if (el.getBoundingClientRect().top <= innerHeight * 0.4) id = ids[i]; });
+    if (scrollY > 0 && scrollY + innerHeight >= html.scrollHeight - 2) id = ids[ids.length - 1];
+    if (id === cur) return;
+    cur = id; sync();
+    history.replaceState(history.state, '', id === 'home' ? location.pathname : `#${id}`);
+  };
+  const landed = () => { clearTimeout(jumping); jumping = 0; spy(); recheck(); };
+  let spyRaf = 0;
+  addEventListener('scroll', () => { if (!spyRaf) spyRaf = requestAnimationFrame(() => { spyRaf = 0; spy(); }); }, { passive: true });
+  addEventListener('scrollend', () => { if (jumping) landed(); });
+  addEventListener('resize', spy);
+  // ---------- Sections animate in the first time they are scrolled to ----------
+  // Parts wait with .rv (added here, so nothing is ever hidden without this script) and come in when they reach the
+  // screen, a beat after one another. Only opacity / translate / scale / rotate are animated, which leaves the parts' own
+  // transforms and hover effects alone. A menu jump does not use up the entrances of the sections it flies past.
+  const wide = matchMedia('(min-width: 981px)').matches;
+  const side = (x: number): Keyframe => wide ? { opacity: 0, translate: `${x}px 0` } : { opacity: 0, translate: '0 36px' };
+  const entrances: [string, Keyframe][] = [
+    ['.ph > *, .ct', { opacity: 0, translate: '0 36px' }],
+    ['.pcard', { opacity: 0, translate: '0 56px' }],
+    ['.steps li', side(-40)],
+    ['.arc', { opacity: 0, scale: '.8', rotate: '-60deg' }],
+    ['.flower', { opacity: 0, scale: '.72', rotate: '-24deg', translate: '30px 40px' }],
+    ['.motto', { opacity: 0, translate: '0 24px' }],
+    ['.tiles li', { opacity: 0, translate: '0 22px', scale: '.94' }],
+    ['.also > div', { opacity: 0, translate: '0 18px' }],
+    ['.job', side(-48)],
+    ['.edu', side(56)],
+    ['.ct-main, .channels li', { opacity: 0, translate: '0 32px' }],
+    ['.thanks', { opacity: 0 }],
+    ['.bloom', { opacity: 0, scale: '.8', rotate: '-16deg' }],
+  ];
+  const waiting = new Map<Element, Keyframe>();
+  let recheck = () => {};
+  const timeline = document.querySelector('#experience')!;
+  if (reduced) timeline.classList.add('seen');
+  else {
+    const enter = (el: Element, delay = 0) => {
+      const from = waiting.get(el);
+      if (!from) return;
+      waiting.delete(el); io.unobserve(el); el.classList.remove('rv');
+      if (el.matches('.job')) timeline.classList.add('seen');      // the timeline's line draws along with its first entry
+      el.animate([from, {}], { duration: 1150, delay, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' });
+    };
+    const io = new IntersectionObserver((entries) => {
+      entries.filter((e) => e.isIntersecting && !(jumping && e.target.closest('.screen')!.id !== cur))
+        .forEach((e, i) => enter(e.target, Math.min(i * 100, 1000)));
+    }, { rootMargin: '0px 0px -20% 0px' });   // well inside the screen, so the movement is seen
+    entrances.forEach(([sel, from]) => document.querySelectorAll(sel).forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (b.top < innerHeight && b.bottom > 0) { if (el.matches('.job')) timeline.classList.add('seen'); return; } // already on screen after a refresh
+      waiting.set(el, from); el.classList.add('rv');
+    }));
+    // observed in page order, so parts that arrive together follow one another from top to bottom
+    const watch = () => [...document.querySelectorAll('.rv')].forEach((el) => { io.unobserve(el); io.observe(el); });
+    // the page's last parts can never climb that far up: they come in when the end of the page is reached
+    const atEnd = () => {
+      if (!waiting.size || (jumping && cur !== ids[ids.length - 1]) || scrollY + innerHeight < html.scrollHeight - 8) return;
+      [...document.querySelectorAll('.rv')].filter((el) => { const b = el.getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; })
+        .forEach((el, i) => enter(el, Math.min(i * 100, 1000)));
+    };
+    addEventListener('scroll', atEnd, { passive: true });
+    recheck = () => { watch(); atEnd(); };
+    watch();
+    document.addEventListener('focusin', (e) => { const el = (e.target as Element).closest('.rv'); if (el) enter(el); });
+  }
   const used = () => { html.classList.add('navved'); try { sessionStorage.setItem('jk-nav', '1'); } catch {} };
   try { if (sessionStorage.getItem('jk-nav')) html.classList.add('navved'); } catch {}
   const step = (d: number) => { used(); const k = ids.indexOf(cur) + d; if (k >= 0 && k < ids.length) show(ids[k], { push: true, focus: true }); };
   sync();
+  // Old links such as /#projects: go to the section they stand for. Real section links are handled by the browser.
+  const fromAlias = (smooth: boolean) => { const id = alias[location.hash.slice(1)]; if (id) show(id, { smooth }); };
+  fromAlias(false);
+  addEventListener('load', spy);
 
   // ---------- Phone menu: the section links drop down from the header ----------
   const nav = document.querySelector<HTMLElement>('.nav')!;
@@ -484,6 +457,17 @@ const timeline = [
     menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   };
   const menuOpen = () => nav.classList.contains('menu-open');
+  // The home screen opens without the header: it slides in once the page is scrolled, or when a mouse reaches the top edge
+  let atEdge = false;
+  const header = () => nav.classList.toggle('is-in', scrollY > 40 || atEdge);
+  addEventListener('scroll', header, { passive: true });
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const near = e.clientY < (atEdge ? 96 : 28);
+    if (near !== atEdge) { atEdge = near; header(); }
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { atEdge = false; header(); });
+  header();
   menuBtn.addEventListener('click', () => setMenu(!menuOpen()));
   nav.querySelectorAll('[data-nav], .brand, [data-palette-open], [data-terminal-open]').forEach((a) => a.addEventListener('click', () => setMenu(false)));
   document.addEventListener('pointerdown', (e) => { if (menuOpen() && !(e.target as HTMLElement).closest('.tabs, .menu-btn')) setMenu(false); });
@@ -502,8 +486,8 @@ const timeline = [
     show(id, { push: true, focus: true });
     if (url.hash === '#enquiry') openForm();
   });
-  addEventListener('popstate', () => show(parse(location.hash) ?? 'home'));
-  addEventListener('hashchange', () => { show(parse(location.hash) ?? 'home'); if (location.hash === '#enquiry') openForm(); });
+  addEventListener('popstate', () => { const id = parse(location.hash); if (id) show(id, { smooth: false }); }); // Back / Forward
+  addEventListener('hashchange', () => { fromAlias(!reduced); if (location.hash === '#enquiry') openForm(); });
   document.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -512,20 +496,7 @@ const timeline = [
     if (document.querySelector('dialog[open]') || t.closest('input, textarea, select, [contenteditable], [role="tablist"], .asst')) return;
     e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1);
   });
-  let sx = 0, sy = 0, ok = false;
-  const main = document.getElementById('app')!;
-  main.addEventListener('touchstart', (e) => {
-    const t = e.target as HTMLElement;
-    ok = !t.closest('.pstack, .rail, .tech, .dash-cats, .tl-list, input, textarea, select, form');
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-  }, { passive: true });
-  main.addEventListener('touchend', (e) => {
-    if (!ok) return;
-    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) step(dx < 0 ? 1 : -1);
-  });
-
-  // ---------- Tabs (projects, expertise categories, timeline) ----------
+  // ---------- Tabs (projects) ----------
   document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
     const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
@@ -555,40 +526,27 @@ const timeline = [
   // ---------- Projects: overview grid <-> detail view ----------
   const grid = document.querySelector<HTMLElement>('[data-view="grid"]');
   const detail = document.querySelector<HTMLElement>('[data-tabs="proj"]');
-  const amb = document.querySelector<HTMLElement>('#work .amb');
   let lastCard: HTMLElement | null = null;
   document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((c) => {
-    c.addEventListener('pointerenter', () => amb?.style.setProperty('--amb', c.style.getPropertyValue('--tint')));
     c.addEventListener('click', () => {
       if (!grid || !detail) return;
       lastCard = c; grid.hidden = true; detail.hidden = false;
       detail.dispatchEvent(new CustomEvent('select', { detail: c.dataset.open }));
       if (!reduced) detail.animate([{ opacity: 0, transform: 'scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'ease-out' });
-      scrollTo({ top: 0 });
+      show('work', { smooth: false });
       detail.querySelector<HTMLElement>('[data-close-proj]')?.focus({ preventScroll: true });
     });
   });
   const closeProj = () => {
     if (!grid || !detail || detail.hidden) return;
     detail.hidden = true; grid.hidden = false;
+    show('work', { smooth: false });
     if (!reduced) grid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
     const slug = detail.querySelector('[role=tab][aria-selected="true"]')?.getAttribute('data-tab');
     (document.querySelector<HTMLElement>(`[data-open="${slug}"]`) ?? lastCard)?.focus({ preventScroll: true });
   };
   detail?.querySelector('[data-close-proj]')?.addEventListener('click', closeProj);
   detail?.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeProj(); });
-
-  // ---------- Expertise: ecosystem selection ----------
-  const techBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-tech]')];
-  const techDetails = [...document.querySelectorAll<HTMLElement>('[data-td]')];
-  const lines = [...document.querySelectorAll<SVGElement>('[data-ln]')];
-  const pickTech = (key: string) => {
-    techBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tech === key)));
-    techDetails.forEach((d) => { d.hidden = d.dataset.td !== key; });
-    lines.forEach((l) => l.classList.toggle('on', l.dataset.ln === key));
-  };
-  techBtns.forEach((b) => b.addEventListener('click', () => pickTech(b.dataset.tech!)));
-  pickTech('flutter');
 
   // ---------- Contact: click to copy email ----------
   const copyEmail = async (b: HTMLButtonElement) => {
@@ -609,19 +567,6 @@ const timeline = [
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     if (!(await copyEmail(b))) location.href = `mailto:${b.dataset.copy}`;
   }));
-  // ---------- Home: cursor-responsive grid ----------
-  const home = document.getElementById('home');
-  if (home && !reduced && matchMedia('(pointer: fine)').matches) {
-    let raf = 0;
-    home.addEventListener('pointermove', (e) => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0; const r = home.getBoundingClientRect();
-        home.style.setProperty('--mx', `${e.clientX - r.left}px`); home.style.setProperty('--my', `${e.clientY - r.top}px`);
-      });
-    });
-  }
-
   // Character glances toward the projects before the page scrolls there.
   document.querySelectorAll<HTMLElement>('[data-look]').forEach((el) => el.addEventListener('click', () => {
     dispatchEvent(new CustomEvent('ic:look', { detail: { dir: el.dataset.look, ms: 1500 } }));
@@ -742,9 +687,7 @@ const timeline = [
   .grid-bg.soft { -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 40%, #000 10%, transparent 70%); mask-image: radial-gradient(ellipse 60% 80% at 50% 40%, #000 10%, transparent 70%); }
 
   /* type */
-  .h1 { font-family: var(--display); font-weight: 500; font-size: clamp(32px, 3.6vw, 50px); line-height: 1.08; letter-spacing: -.035em; color: var(--text); }
-  .h1-2 { display: block; color: var(--rose); }
-  .h1 em, .h2 em { font-family: var(--serif); font-style: italic; font-weight: 500; color: var(--rose); letter-spacing: -.01em; }
+  .h2 em { font-family: var(--serif); font-style: italic; font-weight: 500; color: var(--rose); letter-spacing: -.01em; }
   .h2 { font-family: var(--display); font-weight: 500; font-size: clamp(28px, 3.4vw, 42px); letter-spacing: -.03em; line-height: 1.1; }
   .h3 { font-family: var(--display); font-weight: 500; font-size: 23px; letter-spacing: -.02em; color: var(--text); }
   .h3.sm { font-size: 20px; } .h3.xs { font-size: 17px; }
@@ -758,33 +701,6 @@ const timeline = [
   .btn.primary:hover svg { transform: translateX(3px); }
   .btn svg { transition: transform .25s; }
   .btn.lg { height: 52px; padding: 0 26px; font-size: 15.5px; }
-
-  /* hero */
-  .hero { position: relative; overflow: hidden;
-    background: radial-gradient(ellipse 50% 55% at 74% 45%, rgba(122,38,51,.22), transparent 70%); }
-  .hero-in { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; min-height: calc(100dvh - var(--nav-h) - var(--dock-h)); padding-top: clamp(24px, 4vh, 48px); padding-bottom: clamp(24px, 4vh, 48px); }
-  .hero-copy { position: relative; z-index: 3; display: grid; gap: 20px; justify-items: start; animation: up .9s cubic-bezier(.2,.7,.2,1) both; }
-  .status { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: #e2d6cd; border: 1px solid var(--line); padding: 6px 12px 6px 10px; border-radius: 99px; background: rgba(23,16,18,.6); }
-  .live { width: 8px; height: 8px; border-radius: 50%; background: #7fbf8e; box-shadow: 0 0 0 0 rgba(127,191,142,.5); animation: pulse 2.4s ease-out infinite; }
-  @keyframes pulse { 70%, 100% { box-shadow: 0 0 0 7px rgba(127,191,142,0); } }
-  .hello { font-family: var(--display); font-size: clamp(18px, 1.6vw, 22px); color: #cdbfb6; letter-spacing: -.01em; margin-bottom: -8px; }
-  .hello strong { color: var(--sand); font-weight: 500; }
-  .kicker { color: var(--rose); text-transform: uppercase; letter-spacing: .08em; }
-  .ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
-  .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: #b9aaa1; }
-  .meta a { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid rgba(230,205,180,.22); border-radius: 10px; color: #efe6df; font-size: 14.5px; transition: color .2s, border-color .2s, background .2s; }
-  .meta a svg { width: 19px; height: 19px; color: var(--sand); }
-  .meta a:hover { border-color: var(--rose); background: rgba(201,139,143,.07); }
-  .loc { font-size: 14.5px; margin-left: 6px; }
-  .stats { display: grid; grid-template-columns: repeat(3, auto); gap: 0; margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(19,13,15,.7); }
-  .stats div { display: flex; flex-direction: column-reverse; gap: 4px; padding: 14px 22px; }
-  .stats div + div { border-left: 1px solid var(--line); }
-  .stats dd { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 500; letter-spacing: -.02em; color: var(--text); }
-  .stats dt { font-size: 13.5px; color: #b9aaa1; }
-
-  .hero-visual { position: relative; aspect-ratio: 1; width: 100%; max-width: 470px; justify-self: center; }
-
-  .avatar { position: absolute; inset: 9% 9% 4%; z-index: 2; }
 
   /* sections */
   .idx { color: var(--rose); text-transform: uppercase; letter-spacing: .08em; grid-column: 1 / -1; }
@@ -805,15 +721,6 @@ const timeline = [
   .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
   .chips li { padding: 5px 11px; border-radius: 7px; border: 1px solid rgba(230,205,180,.16); background: rgba(230,205,180,.04); color: #e2d6cd; font-size: 12.5px; }
 
-  /* expertise */
-  .xcode { color: #a89990; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
-  .xnote { color: #cdbfb6; font-size: 15.5px; line-height: 1.55; }
-  .tech { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .tech li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgba(230,205,180,.1); border-radius: 10px; background: rgba(230,205,180,.025); color: #efe6df; font-size: 15px; transition: border-color .25s; }
-  .tech li:hover { border-color: rgba(201,139,143,.4); }
-  .tico { width: 22px; height: 22px; flex: none; fill: var(--sand); stroke: none; }
-  span.tico { display: grid; place-items: center; border-radius: 6px; border: 1px solid rgba(201,139,143,.45); color: var(--rose); font-size: 10px; font-weight: 500; letter-spacing: 0; }
-
   /* career */
   .period { color: var(--rose); }
   .co { color: #cdbfb6; font-size: 15.5px; }
@@ -822,21 +729,8 @@ const timeline = [
   .pts li { position: relative; padding-left: 20px; color: #d3c6bd; font-size: 15.5px; line-height: 1.55; }
   .pts li::before { content: ''; position: absolute; left: 0; top: .72em; width: 8px; height: 1px; background: var(--rose); }
 
-  /* contact */
-  .contact { overflow: hidden; padding-top: clamp(28px, 5vh, 56px); background: radial-gradient(ellipse 50% 50% at 50% 20%, rgba(122,38,51,.16), transparent 70%); }
-  .contact-in { position: relative; display: grid; justify-items: center; text-align: center; gap: 20px; }
-  .ct { max-width: 22ch; }
-  .ct-sub { color: #d8cbc2; font-size: clamp(16px, 1.3vw, 18px); line-height: 1.6; max-width: 52ch; }
-  .ct-ctas { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
-  .ct-ctas .btn { transition: transform .25s, border-color .25s, background-color .25s, box-shadow .25s; }
-  .ct-ctas .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -12px rgba(122,38,51,.8); }
-  .channels { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: clamp(12px, 3vh, 28px); }
-  .channels a, .channels .copy { display: inline-flex; align-items: center; gap: 9px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: rgba(19,13,15,.7); color: #e6dad1; font: inherit; font-size: 14px; transition: border-color .25s, transform .25s, color .25s, background-color .25s; }
-  .channels a:hover, .channels .copy:hover { border-color: rgba(201,139,143,.55); color: var(--sand); background: rgba(90,26,36,.25); transform: translateY(-2px); }
-  .ct-hint { color: #8f8079; font-size: 12px; margin-top: -8px; }
-  .channels svg { color: var(--rose); width: 17px; height: 17px; }
   .lbl { color: #a89990; font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; }
-  .val { color: var(--text); font-size: 15px; overflow-wrap: anywhere; }
+  .val { font-size: 14.5px; overflow-wrap: anywhere; }
 
   /* contact modals */
   .cmodal { margin: auto; width: min(760px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; background: transparent; color: inherit; overflow: auto; }
@@ -884,10 +778,13 @@ const timeline = [
 
   /* ---------- app shell ---------- */
   :global(:root) { --nav-h: 64px; --dock-h: 76px; }
-  :global(html.app) { scroll-behavior: auto; }
-  .nav { position: sticky; top: 0; z-index: 20; background: rgba(15,10,11,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  :global(html.app) { scroll-behavior: auto; scrollbar-gutter: stable; }
+  .nav { position: fixed; inset: 0 0 auto; z-index: 20; background: rgba(15,10,11,.82); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); transition: transform .45s cubic-bezier(.2,.7,.2,1), opacity .3s; }
+  /* out of sight on the home screen; slides in on scroll, at the top edge for a mouse, and for keyboard focus */
+  :global(html.app) .nav:not(.is-in, .menu-open, :has(:focus-visible)) { transform: translateY(-101%); opacity: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
   /* logo | links | tools: equal side columns keep the links centred on the page */
-  .nav-in { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; height: var(--nav-h); }
+  .nav-in { max-width: 1720px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; height: var(--nav-h); }
   .brand { justify-self: start; }
   .tools { justify-self: end; }
   .menu-btn { display: none; }
@@ -900,24 +797,9 @@ const timeline = [
   .tabs a:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
   .tools { display: flex; gap: 8px; align-items: center; }
 
-  .screen { position: relative; min-height: calc(100dvh - var(--nav-h)); padding-bottom: var(--dock-h); }
-  /* Opening a #section link directly: keep the page at the top so the heading isn't under the sticky nav */
-  :global(html.app) .screen { scroll-margin-top: 240px; }
-  /* Screens slide in sideways; don't let that widen the page on phones */
-  :global(html.app) main { overflow-x: clip; }
-  :global(html.app) .screen { display: none; }
-  :global(html.app[data-screen="home"]) #home, :global(html.app[data-screen="work"]) #work, :global(html.app[data-screen="expertise"]) #expertise,
-  :global(html.app[data-screen="experience"]) #experience, :global(html.app[data-screen="contact"]) #contact { display: block; }
-  /* Expertise, Experience and Contact sit vertically centred in the screen (they scroll normally if taller) */
-  :global(html.app[data-screen="expertise"]) #expertise, :global(html.app[data-screen="experience"]) #experience,
-  :global(html.app[data-screen="contact"]) #contact { display: flex; flex-direction: column; justify-content: center; padding-block: 24px; }
-  #expertise > .wrap, #experience > .wrap, #contact > .wrap { width: 100%; }
-  #expertise .scr, #experience .scr, #contact .scr { padding-top: 0; }
-  .scr { padding-top: clamp(22px, 4vh, 44px); display: grid; gap: clamp(16px, 2.6vh, 26px); }
-  .scr-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 24px; }
-  .idx { color: var(--rose); text-transform: uppercase; letter-spacing: .08em; grid-column: 1 / -1; }
-  .count { color: #a89990; }
-  .h2:focus, .h1:focus { outline: none; }
+  .screen { position: relative; min-height: calc(100dvh - var(--nav-h)); padding-bottom: var(--dock-h); scroll-margin-top: calc(var(--nav-h) + 1px); }
+  main { overflow: clip; }
+  #home { border-bottom: 1px solid var(--line); } /* the edge the character stands on */
   .icon-btn { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 10px; border: 1px solid rgba(230,205,180,.2); background: rgba(19,13,15,.7); color: var(--text); cursor: pointer; transition: border-color .2s, opacity .2s; }
   .icon-btn:hover, .icon-btn:focus-visible { border-color: var(--rose); outline: none; }
   .icon-btn:disabled { opacity: .3; cursor: default; }
@@ -962,61 +844,15 @@ const timeline = [
   .rail button:hover { color: var(--text); border-color: rgba(201,139,143,.4); }
   .rail button[aria-selected="true"] { background: rgba(201,139,143,.12); border-color: rgba(201,139,143,.5); color: var(--text); }
   .rail button[aria-selected="true"] .mono { color: var(--rose); }
-  .rail button:focus-visible, .dash-cats button:focus-visible, .tl-list button:focus-visible, .tech button:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
+  .rail button:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
 
-  /* expertise dashboard */
-  .dash { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(0, 1.5fr) minmax(240px, 1fr); gap: 14px; align-items: stretch; }
-  .dash-cats { display: grid; gap: 8px; align-content: start; }
-  .dash-cats button { display: grid; gap: 3px; text-align: left; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: #130d0f; color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, background .2s; }
-  .dash-cats button:hover { border-color: rgba(201,139,143,.4); }
-  .dash-cats button[aria-selected="true"] { border-color: rgba(201,139,143,.55); background: rgba(201,139,143,.1); }
-  .xcode { color: #a89990; text-transform: uppercase; letter-spacing: .08em; font-size: 11.5px; }
-  .dc-t { font-family: var(--display); font-weight: 500; font-size: 16.5px; }
-  .dc-n { color: #8f8079; font-size: 11.5px; }
-  .dash-main, .dash-detail { border: 1px solid var(--line); border-radius: 14px; background: #130d0f; padding: clamp(18px, 2vw, 24px); }
-  .dash-panel { display: grid; gap: 16px; align-content: start; }
-  .dash-panel[hidden], .td[hidden], .tl-p[hidden] { display: none; }
-  .xnote { color: #cdbfb6; font-size: 15.5px; line-height: 1.55; }
-  .tech { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .tech button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; text-align: left; border: 1px solid rgba(230,205,180,.1); border-radius: 10px; background: rgba(230,205,180,.025); color: #efe6df; font: inherit; font-size: 15px; cursor: pointer; transition: border-color .2s, background .2s; }
-  .tech button:hover { border-color: rgba(201,139,143,.4); }
-  .tech button[aria-pressed="true"] { border-color: var(--rose); background: rgba(201,139,143,.1); }
-  .tico { width: 22px; height: 22px; flex: none; fill: var(--sand); stroke: none; }
-  span.tico { display: grid; place-items: center; border-radius: 6px; border: 1px solid rgba(201,139,143,.45); color: var(--rose); font-size: 10px; font-weight: 500; letter-spacing: 0; }
-  .tico.big { width: 40px; height: 40px; }
-  span.tico.big { font-size: 13px; border-radius: 10px; }
-  .td { display: grid; gap: 14px; align-content: start; animation: up .35s ease-out both; }
-  .td-head { display: flex; align-items: center; gap: 14px; }
-  .td-desc { color: #e0d4cb; font-size: 15.5px; line-height: 1.6; }
-  .td-cat { color: #a89990; font-size: 13px; }
-  .td-none { color: #a89990; font-size: 14.5px; }
-
-  /* experience timeline */
-  .tl { display: grid; grid-template-columns: minmax(240px, .9fr) minmax(0, 1.8fr); gap: 14px; align-items: start; }
-  .tl-list { display: grid; gap: 8px; position: relative; }
-  .grp { color: #a89990; text-transform: uppercase; letter-spacing: .08em; font-size: 11.5px; padding: 6px 4px 0; }
-  .grp:not(:first-child) { margin-top: 8px; }
-  .tl-list button { position: relative; display: grid; gap: 2px; text-align: left; padding: 13px 16px 13px 34px; border-radius: 12px; border: 1px solid var(--line); background: #130d0f; color: var(--text); font: inherit; cursor: pointer; transition: border-color .2s, background .2s; }
-  .tl-list button::before { content: ''; position: absolute; left: 15px; top: 19px; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--rose); background: var(--bg); }
-  .tl-list button:hover { border-color: rgba(201,139,143,.4); }
-  .tl-list button[aria-selected="true"] { border-color: rgba(201,139,143,.55); background: rgba(201,139,143,.1); }
-  .tl-list button[aria-selected="true"]::before { background: var(--rose); }
-  .tl-t { font-family: var(--display); font-weight: 500; font-size: 16px; }
-  .tl-s { color: #b9aaa1; font-size: 13.5px; }
-  .tl-detail { border: 1px solid var(--line); border-radius: 14px; background: #130d0f; padding: clamp(20px, 2.6vw, 32px); }
-  .tl-p { display: grid; gap: 8px; }
   .period { color: var(--rose); }
   .co { color: #cdbfb6; font-size: 15.5px; }
   .desc { color: #e0d4cb; font-size: 16px; line-height: 1.6; max-width: 62ch; margin-top: 4px; }
   .pts { list-style: none; display: grid; gap: 8px; margin-top: 8px; max-width: 66ch; }
   .pts li { position: relative; padding-left: 20px; color: #d3c6bd; font-size: 15.5px; line-height: 1.55; }
   .pts li::before { content: ''; position: absolute; left: 0; top: .72em; width: 8px; height: 1px; background: var(--rose); }
-  .n { color: #a89990; }
 
-  @media (max-width: 1100px) {
-    .dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .dash-cats { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  }
   @media (max-width: 980px) {
     .proj { grid-template-columns: 1fr; }
     .proj .shot { min-height: 0; aspect-ratio: 16/11; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -1035,89 +871,123 @@ const timeline = [
       visibility: hidden; opacity: 0; transform: translateY(-10px); transition: opacity .22s, transform .3s cubic-bezier(.2,.7,.2,1), visibility 0s .3s; }
     .menu-open .tabs { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
     .tabs a { height: 48px; padding: 0 14px; font-size: 16px; }
-    .dash, .tl { grid-template-columns: 1fr; }
-    .dash-cats { display: flex; overflow-x: auto; scrollbar-width: none; }
-    .dash-cats button { flex: 0 0 auto; }
-    .dash-cats .dc-n { display: none; }
-    .tl-list { display: flex; overflow-x: auto; scrollbar-width: none; }
-    .tl-list .grp { display: none; }
-    .tl-list button { flex: 0 0 auto; max-width: 260px; }
     .rail button { flex: 0 0 auto; }
     .dock { left: 14px; transform: none; padding: 4px 10px 6px; }
   }
-  @media (max-width: 520px) {
-    .tech { grid-template-columns: 1fr 1fr; }
-    .tech button { font-size: 13.5px; padding: 10px; gap: 8px; }
-    .show-ctrl .rail { display: none; }
-    .show-ctrl { justify-content: space-between; }
-  }
-
   /* ---------- review pass ---------- */
-  /* home */
-  /* hero: one centred 1200px composition (same box as the nav) aligned with the nav. Text 45% / character 55%, 32px gap.
-     The character keeps its size (93% of the screen height below the nav) and stands on the screen's bottom edge. */
-  .hero-in { --pb: clamp(24px, 4vh, 48px); max-width: 1200px; margin: 0 auto; position: relative;
-    padding-inline: clamp(20px, 4vw, 40px); padding-bottom: var(--pb);
-    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); gap: 32px; }
-  .hero-visual { position: relative; align-self: stretch; width: auto; height: auto; max-width: none; aspect-ratio: auto; z-index: 1; pointer-events: none; }
-  .hero-visual .avatar { position: absolute; inset: auto; left: 50%; bottom: calc(-1 * (var(--pb) + var(--dock-h)));
-    height: calc(.93 * (100dvh - var(--nav-h))); aspect-ratio: 1; transform: translateX(calc(-50% - 40px)); pointer-events: auto;
+  /* home: a poster. The word behind her, small type in the corners, she stands on the section's bottom edge */
+  .hero { --h: 100dvh; min-height: var(--h); scroll-margin-top: 0; --box: min(.86 * var(--h), 64vw); --word: clamp(190px, .4 * var(--h), 27vw);
+    padding-bottom: 0; overflow: hidden; background: radial-gradient(ellipse 42% 85% at 50% 52%, #3a1119 0%, #260c12 42%, transparent 100%), #0c090a; }
+  .hero-in { position: relative; display: grid; max-width: 1720px; min-height: var(--h); margin: 0 auto;
+    padding: clamp(18px, 3.4vh, 34px) clamp(20px, 4vw, 40px) clamp(22px, 4vh, 40px);
+    grid-template: auto var(--word) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); row-gap: clamp(12px, 2vh, 18px); }
+  .edge { grid-row: 1; font-size: 15px; font-weight: 400; line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; color: #e2d6cd; }
+  .edge-r { grid-column: 2; text-align: right; }
+  .word { grid-area: 2 / 1 / 3 / 3; width: 100%; height: 100%; overflow: visible; fill: #cfb199; stroke: none; }
+  .word text { font-family: 'Abril Fatface', 'Bodoni 72', Didot, serif; font-size: 143px; }
+  .hero-visual { position: absolute; left: 50%; bottom: 0; width: var(--box); aspect-ratio: 1; transform: translateX(-50%); }
+  .avatar { position: absolute; inset: 0; }
+  .glow { position: absolute; inset: 4%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(122,38,51,.42), rgba(90,26,36,.2) 50%, transparent); filter: blur(10px); animation: glow-breathe 7s ease-in-out infinite; }
+  .hero-copy { position: relative; z-index: 3; grid-row: 3; display: grid; align-content: space-between; justify-items: start; gap: 14px;
+    width: calc(100% - .37 * var(--box)); padding-top: clamp(8px, 2vh, 22px); }
+  .copy-l { container-type: inline-size; } /* headline and signature are sized to always fit the space beside her */
+  .lead { font-weight: 300; font-size: clamp(14px, 6.1cqw, 32px); line-height: 1.38; letter-spacing: .035em; text-transform: uppercase; color: var(--text); }
+  .lead span { display: block; }
+  .lead:focus { outline: none; }
+  .status { display: inline-flex; align-items: center; gap: 14px; min-height: 46px; padding: 0 22px; border: 1px solid rgba(230,205,180,.42); border-radius: 99px; font-size: clamp(11.5px, 3.7cqw, 14px); font-weight: 400; letter-spacing: .07em; white-space: nowrap; text-transform: uppercase; color: var(--text); }
+  .status svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+  .sign { font-family: 'Herr Von Muellerhoff', cursive; font-weight: 400; font-size: clamp(30px, 13cqw, 62px); line-height: 1; margin-left: .18em; white-space: nowrap; color: #b0525f; }
+  .copy-r { justify-self: end; justify-items: end; padding-bottom: 68px; } /* clear of the assistant button */
+  .copy-r .sub { max-width: 37ch; font-size: clamp(14.5px, 1.1vw, 16px); line-height: 1.65; }
+  .ctas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+  .facts { display: flex; align-items: center; gap: 16px; font-size: 13.5px; font-weight: 400; line-height: 1.75; letter-spacing: .1em; text-align: right; text-transform: uppercase; color: #d8cbc2; }
+  .facts i { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border: 1px solid rgba(230,205,180,.42); border-radius: 50%; }
+  .facts svg { width: 24px; height: 24px; }
+  @media (min-width: 881px) and (max-width: 1180px), (min-width: 881px) and (max-height: 780px) {
+    /* little room: the essentials only */
+    .facts { display: none; }
+    .copy-r .sub { font-size: 14px; line-height: 1.6; }
+    .hero .btn { height: 42px; padding: 0 14px; font-size: 14px; gap: 8px; }
+    .status { min-height: 40px; padding: 0 16px; gap: 10px; }
   }
-  .hero-visual { justify-self: stretch; }
-  .hero-copy .sub { max-width: 44ch; }
-  /* desktop placement is measured by the hero layout script (html.hero-fit) */
-  :global(html.hero-fit) .hero-visual .avatar, :global(html.hero-fit) .glow { transform: none; }
-  :global(html.hero-fit) .hero-in { grid-template-columns: minmax(0, 1fr) 0px; gap: 0; }
-  :global(html.hero-fit) .hero-copy { min-width: 0; }
-  :global(html.hero-fit) .hero-copy > * { max-width: 100%; }
-  :global(html.hero-fit) .hero-copy .h1 { width: auto; }
-  :global(html.hero-fit) .hero-copy .sub { max-width: min(44ch, 100%); }
-  .glow { position: absolute; left: 50%; bottom: calc(-1 * (var(--pb) + var(--dock-h)) + 4%); height: calc(.86 * (100dvh - var(--nav-h))); aspect-ratio: 1;
-    transform: translateX(calc(-50% - 40px)); z-index: 0; pointer-events: none; border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(122,38,51,.5), rgba(90,26,36,.26) 45%, rgba(90,26,36,.07) 72%, transparent);
-    filter: blur(10px); animation: glow-breathe 7s ease-in-out infinite; }
-  /* keep "Building scalable apps." on one line as before; the heading may run into the column gap */
-  @media (min-width: 1101px) { .hero-copy .h1 { width: 600px; max-width: 100%; } }
+  @media (min-width: 881px) and (max-width: 1100px) {
+    .hero { --box: min(.86 * var(--h), 54vw); }
+    .copy-r { min-width: 262px; }
+    .hero .ctas { flex-wrap: nowrap; gap: 8px; }
+    .hero .btn { padding: 0 11px; font-size: 13px; gap: 6px; white-space: nowrap; }
+  }
   @media (min-width: 881px) and (max-height: 780px) {
-    .hero-copy { gap: 10px; }
-    .hero-in { --pb: 4px; padding-top: 4px; }
-  }
-  @media (max-width: 1100px) and (min-width: 881px) {
-    .hero-visual .avatar, .glow { height: calc(.8 * (100dvh - var(--nav-h))); transform: translateX(calc(-50% - 40px)); }
+    .hero { --word: clamp(150px, .36 * var(--h), 27vw); }
+    .hero-in { padding-block: 16px 18px; row-gap: 10px; }
+    .lead { font-size: clamp(14px, 6.1cqw, 22px); }
+    .sign { font-size: clamp(30px, 13cqw, 44px); }
   }
   @media (max-width: 880px) {
-    /* one column: intro, heading, description, buttons, then the character standing on the stats card */
-    .hero-in { grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
-    .hero-copy { display: contents; }
-    .hero-copy > * { justify-self: start; }
-    .hero-visual { order: 1; height: min(500px, 92vw, 48dvh); margin: 4px 0 -20px; }
-    .hero-copy .stats { order: 2; justify-self: stretch; margin-top: 0; position: relative; z-index: 2; background: #130d0f; }
-    .hero-visual .avatar { bottom: 0; height: 100%; transform: translateX(-50%); }
-    .glow { bottom: 0; height: 100%; transform: translateX(-50%); }
+    /* one column: the word with her in front of it, then the text */
+    .hero { --box: min(100vw, 520px, 56dvh); --word: clamp(120px, 38vw, 250px); }
+    .hero-in { min-height: 0; grid-template: auto var(--word) auto / minmax(0, 1fr) minmax(0, 1fr); row-gap: 14px; padding-bottom: 40px; }
+    .edge { font-size: 12.5px; }
+    .hero-visual { position: relative; grid-area: 2 / 1 / 4 / 3; left: auto; bottom: auto; justify-self: center; transform: none; margin-top: calc(.42 * var(--word)); }
+    .hero-visual::after { content: ''; position: absolute; left: 50%; bottom: 0; width: calc(100vw - 2 * clamp(20px, 4vw, 40px)); height: 1px; background: rgba(230,205,180,.24); transform: translateX(-50%); }
+    .hero-copy { grid-row: auto; grid-column: 1 / -1; width: 100%; gap: 20px; padding: 14px 0 0; }
+    .lead { font-size: clamp(17px, 6.1cqw, 30px); }
+    .sign { font-size: clamp(36px, 13cqw, 60px); }
+    .copy-r { justify-self: stretch; justify-items: start; }
+    .copy-r .sub { max-width: 56ch; font-size: 16.5px; }
+    .ctas { justify-self: stretch; justify-content: flex-start; }
+    .facts { flex-direction: row-reverse; text-align: left; }
+  }
+  @media (max-width: 480px) {
+    .sign { font-size: clamp(30px, 11.2cqw, 48px); } /* ends before the round assistant button */
+  }
+  @media (max-width: 880px) and (max-height: 500px) {
+    /* a phone on its side: a shorter word, so she keeps her size in front of it */
+    .hero { --word: 38dvh; --box: 70dvh; }
   }
   @keyframes glow-breathe { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
-  .grid-glow { position: absolute; inset: 0; pointer-events: none; opacity: .9;
-    background-image: linear-gradient(rgba(201,139,143,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(201,139,143,.16) 1px, transparent 1px); background-size: 56px 56px;
-    -webkit-mask-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), #000, transparent 75%); mask-image: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), #000, transparent 75%); }
 
-  /* projects overview */
-  #work .amb { position: absolute; inset: 0; pointer-events: none; transition: background .8s; background: radial-gradient(ellipse 60% 50% at 50% 45%, color-mix(in srgb, var(--amb, #2a1d1f) 70%, transparent), transparent 70%); }
-  .pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  /* ---------- one framed sheet: every section is a panel of it ---------- */
+  .screen:not(.hero) { min-height: 0; padding-bottom: 0; }
+  .sheet { position: relative; z-index: 1; border: 1px solid var(--line); border-top: 0; background: #0d090a; }
+  .ph { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px var(--pad); border-bottom: 1px solid var(--line); }
+  .ph.bare { border: 0; padding-bottom: 0; }
+  .sheet { --pad: clamp(18px, 2.2vw, 28px); }
+  .pt { display: inline-flex; align-items: center; gap: 14px; font-weight: 300; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.3; letter-spacing: .06em; text-transform: uppercase; color: #e6d8cd; }
+  .pt:focus, .ct:focus { outline: none; }
+  .star { width: 17px; height: 17px; fill: var(--sand); stroke: none; }
+  .ph-note { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: #b9aaa1; }
+
+  /* flowers in the page's margins, behind the sheet */
+  .bloom { position: absolute; z-index: 0; width: 380px; max-width: none; height: auto; pointer-events: none; }
+  .b1 { right: calc(50% - 600px - 175px); top: -40px; transform: rotate(-20deg); }
+  .b2 { left: calc(50% - 600px - 190px); top: 46%; transform: scaleX(-1) rotate(12deg); }
+  .b3 { right: calc(50% - 600px - 205px); bottom: -170px; transform: rotate(48deg); }
+  .b4 { left: calc(50% - 600px - 180px); bottom: -40px; width: 340px; transform: scaleX(-1) rotate(-14deg); }
+  @media (max-width: 1240px) { .bloom { display: none; } }
+
+  /* projects overview: three across, then two wider */
+  .pgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .pgrid[hidden], .show[hidden] { display: none; }
-  .pcard { position: relative; display: grid; gap: 10px; padding: 12px 12px 14px; text-align: left; border: 0; border-radius: 16px; background: linear-gradient(160deg, color-mix(in srgb, var(--tint) 92%, #fff 3%), color-mix(in srgb, var(--tint) 60%, var(--bg))); color: var(--text); font: inherit; cursor: pointer; transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s; }
-  .pcard:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(0,0,0,.35); }
-  .pcard:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
-  .pc-img { display: grid; place-items: center; height: clamp(120px, 19dvh, 220px); border-radius: 11px; overflow: hidden; background: rgba(0,0,0,.18); }
-  .pc-img img { width: 100%; height: 100%; object-fit: contain; padding: 6px; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .pcard { position: relative; grid-column: span 2; display: grid; grid-template-rows: auto 1fr auto; gap: 16px; padding: 20px var(--pad) 22px; text-align: left; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: background .35s; }
+  .pcard:nth-child(1), .pcard:nth-child(4) { border-left: 0; }
+  .pcard:nth-child(n+4) { grid-column: span 3; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.25fr); column-gap: 22px; border-top: 1px solid var(--line); }
+  .pcard:nth-child(n+4) .pc-img { grid-area: 1 / 2 / 3 / 3; }
+  .pcard:nth-child(n+4) .pc-tags { align-self: end; }
+  .pcard:hover { background: rgba(122,38,51,.12); }
+  .pcard:focus-visible { outline: 2px solid var(--rose); outline-offset: -3px; }
+  .pc-img { display: grid; place-items: center; aspect-ratio: 16/10; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--tint) 70%, #7a2633), var(--tint) 75%); }
+  .pc-img img { width: 100%; height: 100%; object-fit: contain; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
   .pcard:hover .pc-img img { transform: scale(1.04); }
-  .pc-txt { display: grid; gap: 2px; padding: 0 6px; }
-  .pc-t { font-family: var(--display); font-weight: 500; font-size: 21px; letter-spacing: -.02em; }
-  .pc-c { color: #cdbfb6; font-size: 14.5px; }
-  .pc-go { position: absolute; right: 16px; bottom: 18px; width: 18px; height: 18px; color: var(--rose); opacity: .7; transition: transform .3s, opacity .3s; }
+  .pc-txt { display: grid; gap: 3px; padding-right: 28px; }
+  .pc-t { font-weight: 400; font-size: 17px; letter-spacing: .05em; text-transform: uppercase; }
+  .pc-c { color: #b9aaa1; font-size: 14px; line-height: 1.45; }
+  .pc-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pc-tags span { padding: 5px 10px; border: 1px solid rgba(230,205,180,.16); background: rgba(230,205,180,.04); font-size: 11.5px; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; color: #ddd0c6; }
+  .pc-go { position: absolute; right: var(--pad); top: 23px; width: 18px; height: 18px; color: var(--rose); opacity: .7; transition: transform .3s, opacity .3s; }
+  .pcard:nth-child(n+4) .pc-go { right: calc(var(--pad) + 8px); top: 28px; z-index: 1; }
   .pcard:hover .pc-go { opacity: 1; transform: translate(2px, -2px); }
-  .pcard.row { grid-column: 1 / -1; grid-template-columns: auto 1fr; align-items: center; gap: 14px; padding: 16px 20px; background: transparent; border: 1px solid var(--line); }
-  .pcard.row .pc-ico { width: 22px; height: 22px; color: var(--sand); }
-  .pcard.row .pc-go { top: 50%; bottom: auto; margin-top: -9px; }
+  #work .show { padding: 18px var(--pad) var(--pad); }
   .show-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
   .back-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(230,205,180,.2); background: transparent; color: var(--text); font: inherit; font-size: 14.5px; cursor: pointer; }
   .back-btn:hover, .back-btn:focus-visible { border-color: var(--rose); outline: none; }
@@ -1126,46 +996,42 @@ const timeline = [
   .show-nav .rail button { width: 40px; padding: 0; flex: none; }
   .show { gap: 14px; }
   .proj .shot { min-height: 0; height: clamp(300px, 58dvh, 520px); container-type: size; }
+  @media (min-width: 981px) { .proj .shot { height: auto; min-height: clamp(300px, 58dvh, 520px); } }
   .proj .shot :global(.pstack-in) { height: min(88cqh, 58cqw); }
 
-  /* expertise ecosystem */
-  .eco { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 48px); align-items: center; }
-  .orbit { position: relative; width: min(100%, 62dvh, 560px); aspect-ratio: 1; justify-self: center; }
-  .links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .ring { fill: none; stroke: rgba(201,139,143,.25); stroke-width: .4; stroke-dasharray: 2 3; animation: spin 60s linear infinite; transform-origin: center; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .ln { stroke: rgba(201,139,143,.2); stroke-width: .5; stroke-dasharray: 1.5 2.5; animation: flow 3s linear infinite; transition: stroke .3s, stroke-width .3s; }
-  .ln.on { stroke: var(--rose); stroke-width: .9; stroke-dasharray: none; }
-  @keyframes flow { to { stroke-dashoffset: -16; } }
-  .core { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-content: center; text-align: center; border-radius: 50%; border: 1.5px solid rgba(201,139,143,.7); background: radial-gradient(circle at 50% 35%, #3a222a, #1d1216); box-shadow: 0 0 60px rgba(122,38,51,.35); }
-  .core-jk { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3.4vw, 42px); letter-spacing: -.04em; line-height: 1; }
-  .core-s { color: #cdbfb6; font-size: clamp(11px, 1.1vw, 14px); margin-top: 4px; }
-  .node { position: absolute; left: var(--x); top: var(--y); width: 21%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(230,205,180,.18); background: #1b1316; color: var(--h); font-family: var(--mono); font-size: clamp(10.5px, 1.05vw, 13.5px); cursor: pointer; transition: transform .3s cubic-bezier(.2,.7,.2,1), border-color .3s, background .3s, box-shadow .3s; animation: bob 6s ease-in-out infinite; animation-delay: calc(var(--k) * -.75s); }
-  @keyframes bob { 50% { transform: translate(-50%, calc(-50% - 4px)); } }
-  .node:hover, .node:focus-visible { border-color: var(--h); outline: none; transform: translate(-50%, -50%) scale(1.06); animation-play-state: paused; }
-  .node[aria-pressed="true"] { border: 1.5px solid var(--h); background: #2b1a20; box-shadow: 0 0 0 6px color-mix(in srgb, var(--h) 12%, transparent); }
-  .eco-side { display: grid; gap: 18px; align-content: center; }
-  .eco-side .dash-detail { border: 0; background: none; padding: 0 0 18px; border-bottom: 1px solid var(--line); border-radius: 0; min-height: 150px; }
-  .td-rel { color: #cdbfb6; font-size: 14.5px; }
-  .td-rel a { color: var(--sand); text-decoration: underline; text-underline-offset: 3px; }
-  .stack { display: grid; gap: 12px; }
-  .stack-g { display: grid; gap: 6px; }
-  .stack .chips { margin: 0; gap: 6px; }
-  .stack .chips li { padding: 0; border: 0; background: none; }
-  .stack .chips button { padding: 5px 10px; border-radius: 7px; border: 1px solid rgba(230,205,180,.14); background: rgba(230,205,180,.03); color: #e2d6cd; font-size: 12.5px; cursor: pointer; transition: border-color .2s, background .2s; }
-  .stack .chips button:hover { border-color: rgba(201,139,143,.5); }
-  .stack .chips button[aria-pressed="true"] { border-color: var(--rose); background: rgba(201,139,143,.14); color: var(--text); }
-  .stack .chips button:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
+  /* my process | tools I use */
+  .duo { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr); }
+  .process { position: relative; display: flex; flex-direction: column; overflow: hidden; min-height: 440px; border-right: 1px solid var(--line); }
+  .steps { position: relative; z-index: 1; list-style: none; flex: 1; display: grid; align-content: space-evenly; gap: 24px; width: 50%; padding: 14px 0 26px var(--pad); }
+  .steps li { display: grid; grid-template-columns: 30px 1fr; gap: 16px; align-items: start; }
+  .steps svg { width: 26px; height: 26px; margin-top: 2px; stroke-width: 1.2; color: var(--rose); }
+  .steps h3 { font-weight: 400; font-size: 15.5px; letter-spacing: .06em; text-transform: uppercase; }
+  .steps p { color: #b9aaa1; font-size: 14.5px; line-height: 1.5; text-wrap: pretty; }
+  .arc { position: absolute; left: 50%; top: 14px; width: 480px; aspect-ratio: 1; border: 1px solid rgba(230,205,180,.26); border-radius: 50%; }
+  .flower { position: absolute; right: -96px; top: 14px; width: min(450px, 38vw); max-width: none; height: auto; }
+  .motto { position: absolute; left: 57%; bottom: 38px; max-width: 10em; font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 23px; line-height: 1.35; color: #dcc3ae; }
+  .toolbox { padding-bottom: 26px; }
+  .tiles { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; padding: 22px var(--pad) 0; }
+  .tiles li { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 8px 16px; background: #171012; font-size: 14.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; line-height: 1.25; transition: background .25s; }
+  .tiles li:hover { background: #24151a; }
+  .tico { width: 22px; height: 22px; fill: #d98f98; stroke: none; }
+  .tline-ico { width: 22px; height: 22px; color: #d98f98; }
+  .also { display: grid; gap: 7px; padding: 20px var(--pad) 0; font-size: 13.5px; line-height: 1.5; }
+  .also > div { display: grid; grid-template-columns: 10.5em 1fr; gap: 12px; }
+  .also dt { color: var(--rose); }
+  .also dd { color: #cdbfb6; }
 
   /* experience timeline */
-  .tl-bg { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 119px, rgba(230,205,180,.03) 119px 120px); -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }
-  .career { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(220px, .8fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+  .career { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(220px, .8fr); gap: clamp(28px, 4vw, 56px); padding: 28px var(--pad) 34px; }
   .tline { list-style: none; position: relative; padding-left: 34px; display: grid; gap: 30px; }
   .tline::before, .tline::after { content: ''; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 1.5px; border-radius: 2px; }
   .tline::before { background: rgba(201,139,143,.14); }
   .tline::after { background: linear-gradient(var(--rose), rgba(201,139,143,.25)); transform-origin: top; animation: grow 1.4s .15s cubic-bezier(.2,.7,.2,1) both; }
+  /* wait for the section to be scrolled to */
+  #experience:not(:global(.seen)) .tline::after { animation-play-state: paused; }
+  :global(.rv) { opacity: 0; }
   @keyframes grow { from { transform: scaleY(0); } }
-  .job { position: relative; display: grid; gap: 6px; animation: up .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(.25s + var(--i) * .35s); }
+  .job { position: relative; display: grid; gap: 6px; }
   .dot { position: absolute; left: -34px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg); border: 2px solid var(--rose); }
   .job:first-child .dot { background: var(--rose); box-shadow: 0 0 0 5px rgba(201,139,143,.18); }
   .now { margin-left: 10px; padding: 1px 7px; border-radius: 99px; border: 1px solid rgba(127,191,142,.4); color: #9ccfa8; font-size: 11px; }
@@ -1174,58 +1040,82 @@ const timeline = [
   .job .chips { margin-top: 6px; }
   .role-proj { color: #cdbfb6; font-size: 14.5px; }
   .role-proj a { color: var(--sand); text-decoration: underline; text-underline-offset: 3px; }
-  .edu { display: grid; gap: 14px; padding-left: 20px; border-left: 1px solid var(--line); }
-  .edu .idx { grid-column: auto; }
+  .edu { display: grid; align-content: start; gap: 18px; padding-left: clamp(20px, 2.4vw, 32px); border-left: 1px solid var(--line); }
+  .edu-t { font-weight: 300; font-size: 16px; letter-spacing: .06em; text-transform: uppercase; color: #e6d8cd; }
   .edu ul { list-style: none; display: grid; gap: 18px; }
   .edu li { display: grid; gap: 3px; }
 
   /* contact */
-  .channels .copy { position: relative; cursor: copy; }
-  .channels .copy:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
-  .copied { position: absolute; right: 12px; top: 10px; padding: 3px 8px; border-radius: 99px; background: rgba(127,191,142,.15); color: #9ccfa8; font-size: 11.5px; opacity: 0; transform: translateY(4px); pointer-events: none; }
+  #contact { padding-bottom: 0; }
+  .ct-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr); }
+  .ct-grid > * { padding: 34px var(--pad); }
+  .ct { font-weight: 300; font-size: clamp(21px, 2vw, 27px); line-height: 1.35; letter-spacing: .04em; text-transform: uppercase; }
+  .ct em { display: block; margin-top: 10px; font-family: 'Herr Von Muellerhoff', cursive; font-style: normal; font-weight: 400; font-size: 2.9em; line-height: 1; letter-spacing: 0; text-transform: none; color: #b0525f; }
+  .ct-main, .channels { border-left: 1px solid var(--line); margin-block: 26px; }
+  .ct-grid > .ct-main, .ct-grid > .channels { padding-block: 8px; }
+  .ct-t { font-weight: 400; font-size: 16px; letter-spacing: .05em; text-transform: uppercase; line-height: 1.4; }
+  .ct-sub { margin-top: 8px; color: #cdbfb6; font-size: 15px; line-height: 1.6; }
+  .ct-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .ct-ctas .btn { height: 44px; padding: 0 18px; font-size: 14.5px; border-radius: 99px; }
+  .channels { list-style: none; display: grid; align-content: space-between; gap: 4px; }
+  .channels a, .channels .copy { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: #e6dad1; font: inherit; text-align: left; transition: color .2s; }
+  .channels a:hover, .channels .copy:hover { color: var(--rose); }
+  .channels .copy { cursor: copy; }
+  .channels :is(a, .copy):focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+  .channels svg { width: 20px; height: 20px; color: var(--rose); stroke-width: 1.4; }
+  .thanks { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 14px 20px; background: #4a1620; font-size: 14px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; }
+  @media (max-width: 480px) { .thanks { justify-content: flex-start; gap: 12px; padding: 14px 72px 14px var(--pad, 18px); font-size: 12.5px; letter-spacing: .07em; white-space: nowrap; } } /* clear of the assistant button */
+  .copied { position: absolute; right: 0; top: 9px; padding: 3px 8px; border-radius: 99px; background: #1d2a20; color: #9ccfa8; font-size: 11.5px; opacity: 0; transform: translateY(4px); pointer-events: none; }
   .copy.done .copied { animation: copied 2s ease both; }
   @keyframes copied { 10%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4px); } }
-  .wave { position: absolute; right: -10px; bottom: -2px; font-size: 26px; transform-origin: 70% 80%; animation: wave 2.4s ease-in-out infinite; }
-  @keyframes wave { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } }
 
   @media (max-width: 980px) {
-    .eco { grid-template-columns: 1fr; }
-    .orbit { width: min(100%, 460px); }
+    .duo { grid-template-columns: 1fr; }
+    .flower { width: 400px; }
+    .process { border-right: 0; border-bottom: 1px solid var(--line); }
+    .ct-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+    .ct-grid > .ct { padding-bottom: 0; }
+    .ct-grid > .ct-main { grid-column: 1; border-left: 0; margin-block: 0; padding-block: 18px 34px; }
+    .ct-grid > .channels { grid-area: 1 / 2 / 3 / 3; align-content: center; }
     .career { grid-template-columns: 1fr; }
     .edu { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); padding-top: 18px; }
   }
   @media (max-width: 680px) {
     .pgrid { grid-template-columns: 1fr; }
+    .pcard, .pcard:nth-child(n+4) { grid-column: auto; grid-template: auto auto auto / 1fr; border-left: 0; }
+    .pcard:nth-child(n+4) .pc-img { grid-area: auto; }
+    .pcard:nth-child(n+4) .pc-go { right: var(--pad); top: 23px; }
+    .pcard + .pcard { border-top: 1px solid var(--line); }
+    .ph-note { display: none; }
+    .steps { width: auto; padding: 24px var(--pad) 0; }
+    .process { padding-bottom: 325px; }
+    .arc { left: 34%; top: auto; bottom: -190px; }
+    .flower { top: auto; bottom: -34px; right: -110px; width: 340px; }
+    .motto { left: var(--pad); bottom: 40px; max-width: 5.6em; font-size: 21px; }
+    .tiles li { padding: 8px 12px; gap: 10px; font-size: 13px; letter-spacing: .02em; }
+    .also > div { grid-template-columns: 1fr; gap: 0; }
+    .also { gap: 12px; }
+    .ct-grid { grid-template-columns: 1fr; }
+    .ct-grid > .channels { grid-area: auto; margin: 0 var(--pad); padding: 18px 0; border-left: 0; border-top: 1px solid var(--line); }
     .job .pts { grid-template-columns: 1fr; }
-    .node { font-size: 10px; width: 23%; }
     .show-nav .rail { display: none; }
     .dock-hint { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .tline::after, .job { animation: none; }
+    .tline::after { animation: none; }
   }
 
   /* responsive */
-  @media (max-width: 1024px) {
-    .channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
   @media (max-width: 880px) {
     .enquiry { grid-template-columns: 1fr; }
     .enq-foot { grid-column: auto; }
-    .hero-in { grid-template-columns: 1fr; min-height: 0; padding-top: 40px; gap: 24px; }
   }
   @media (max-width: 680px) {
-    .channels { grid-template-columns: 1fr; }
-    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-    .stats div { padding: 12px 12px; }
-    .stats dd { font-size: 17px; }
-    .stats dt { font-size: 12.5px; }
-    .tech li { font-size: 14px; padding: 10px; }
     .ctas .btn { flex: 1 1 auto; justify-content: center; }
     .fields { grid-template-columns: 1fr; }
     .enq-foot .btn { width: 100%; justify-content: center; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .glow, .live, .hero-copy { animation: none; }
+    .glow { animation: none; }
   }
 </style>

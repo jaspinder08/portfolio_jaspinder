@@ -1,7 +1,8 @@
 ---
 /**
  * InteractiveCharacter — a 3D avatar that turns its head toward the pointer.
- * Assets: nine aligned, same-size transparent WebP poses in /public/character.
+ * Assets: up to nine aligned, same-size transparent WebP poses in the basePath folder (center.webp is required);
+ * a direction without a picture shows the front pose.
  * Logic: src/scripts/gaze.ts (direction mapping). This file: markup, styles, DOM wiring.
  */
 import { DIRECTIONS } from '../scripts/gaze';
@@ -25,24 +26,26 @@ interface Props {
   /** Head centre as a fraction of the image height (where the gaze originates). */
   headY?: number;
 }
-const { basePath = '/character', alt, width = 1254, height = 1254, headY = 0.5 } = Astro.props;
+const { basePath = '/character-2', alt, width = 1254, height = 1254, headY = 0.2 } = Astro.props;
+const directions = DIRECTIONS.filter((d) => existsSync(`public${basePath}/${d}.webp`));
+const align = (d: string) => (basePath === '/character' ? ALIGN[d] : [0, 0, 1]); // measured for the first character only
 const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}.webp`));
 ---
 <div class="ic" data-ic data-head-y={headY} data-base={basePath} data-expr={expressions.join(' ')} style={`aspect-ratio:${width}/${height}`}>
   <div class="ic-glow" aria-hidden="true"></div>
   <div class="ic-stage" data-ic-stage><div class="ic-body" data-ic-body>
-    {DIRECTIONS.map((d) => (
+    {directions.map((d) => (
       <img
         src={`${basePath}/${d}.webp`}
         alt={d === 'center' ? alt : ''}
         aria-hidden={d === 'center' ? undefined : 'true'}
         width={width}
         height={height}
-        decoding="async"
+        decoding={d === 'center' ? 'sync' : 'async'}
         loading="eager"
         fetchpriority={d === 'center' ? 'high' : 'low'}
         data-dir={d}
-        style={`--tx:${ALIGN[d][0]}%;--ty:${ALIGN[d][1]}%;--s:${ALIGN[d][2]}`}
+        style={`--tx:${align(d)[0]}%;--ty:${align(d)[1]}%;--s:${align(d)[2]}`}
         class:list={['ic-pose', { 'is-on': d === 'center' }]}
         draggable="false"
       />
@@ -85,7 +88,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
   .ic-body { position: absolute; inset: 0; transform-origin: 50% 100%; animation: ic-breathe 4.8s ease-in-out infinite; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
   @keyframes ic-breathe { 0%, 100% { scale: 1 1; } 45% { scale: 1.006 1.014; } }
   /* reactions when no dedicated expression frame exists */
-  .ic[data-mood="smile"] .ic-body { transform: translateY(-1.5%) scale(1.015); }
+  .ic[data-mood="smile"] .ic-body { transform: scale(1.02); }
   .ic[data-mood="wave"] .ic-body { animation: ic-breathe 4.8s ease-in-out infinite, ic-nod .9s ease-in-out 2; }
   @keyframes ic-nod { 0%, 100% { rotate: 0deg; } 30% { rotate: -2deg; } 65% { rotate: 1.5deg; } }
   @keyframes ic-in { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.98); } to { opacity: 1; transform: none; } }
@@ -172,6 +175,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
     };
 
     const show = (dir: Direction) => {
+      if (!poses.has(dir)) dir = 'center';
       if (dir === current) return;
       cancelBlink();                        // never leave closed centre eyes over a turned head
       poses.get(dir)!.classList.add('is-on');
@@ -182,6 +186,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
 
     // Request a direction: the image changes only after it has been the answer for DWELL_MS in a row.
     const want = (dir: Direction, now: number) => {
+      if (!poses.has(dir)) dir = 'center';
       if (dir === current) { cand = current; return; }
       if (dir !== cand) { cand = dir; candSince = now; return; }
       if (now - candSince >= DWELL_MS) show(dir);
@@ -219,7 +224,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
         tx = Math.max(-1, Math.min(1, nx * 2)) * PARALLAX;
         ty = Math.max(-1, Math.min(1, ny * 2)) * PARALLAX * 0.6;
         // smile only when the pointer rests on the face itself (not the transparent box around her)
-        const onFace = Math.hypot((pointer.x - hx) / (r.width * 0.2), (pointer.y - (r.top + r.height * 0.38)) / (r.height * 0.24)) < 1;
+        const onFace = Math.hypot((pointer.x - hx) / (r.width * 0.12), (pointer.y - hy) / (r.height * 0.15)) < 1;
         if (onFace) { if (!faceSince) faceSince = now; if (mood !== 'smile' && now - faceSince >= SMILE_IN_MS) { mood = 'smile'; applyMood(); } }
         else { faceSince = 0; if (mood === 'smile') { mood = null; applyMood(); } }
       } else {
@@ -239,6 +244,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      if (document.documentElement.classList.contains('pl-on')) return; // stand still until the opening scene hands over
       pointer = { x: e.clientX, y: e.clientY }; lastMove = performance.now(); schedule();
     };
     const onLeave = () => { pointer = null; gaze = null; schedule(); };

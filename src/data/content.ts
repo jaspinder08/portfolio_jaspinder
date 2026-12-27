@@ -106,10 +106,10 @@ export const projects = [
 ];
 
 export const process = [
-  { title: 'Discover', desc: 'Understand the problem.' },
-  { title: 'Design', desc: 'Create intuitive experiences.' },
-  { title: 'Develop', desc: 'Build scalable solutions.' },
-  { title: 'Deliver', desc: 'Test, launch and refine.' },
+  { title: 'Discover', desc: 'Understand the goal, the users and the limits.' },
+  { title: 'Design', desc: 'Map the flows and screens before any code.' },
+  { title: 'Develop', desc: 'Build the app and the APIs behind it.' },
+  { title: 'Deliver', desc: 'Test, release and keep improving.' },
 ];
 
 export const experience = [
