@@ -29,7 +29,9 @@ interface Props {
 const { basePath = '/character-2', alt, width = 1254, height = 1254, headY = 0.2 } = Astro.props;
 const directions = DIRECTIONS.filter((d) => existsSync(`public${basePath}/${d}.webp`));
 const align = (d: string) => (basePath === '/character' ? ALIGN[d] : [0, 0, 1]); // measured for the first character only
-const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}.webp`));
+// A jointed wave: wave.webp is her without the arm, wave-arm.webp the arm in pieces (drawn by scripts/wave-arm.ts). Replaces the plain `wave` frame.
+const waves = existsSync(`public${basePath}/wave-arm.webp`);
+const expressions = EXPRESSIONS.filter((e) => !(waves && e === 'wave') && existsSync(`public${basePath}/${e}.webp`));
 ---
 <div class="ic" data-ic data-head-y={headY} data-base={basePath} data-expr={expressions.join(' ')} style={`aspect-ratio:${width}/${height}`}>
   <div class="ic-glow" aria-hidden="true"></div>
@@ -53,7 +55,14 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
     {expressions.map((e) => (
       <img src={`${basePath}/${e}.webp`} alt="" aria-hidden="true" width={width} height={height} decoding="sync" loading="eager" data-expr-img={e} class="ic-pose ic-expr" draggable="false" />
     ))}
+    {waves && (
+      <div class="ic-wave" data-wave-layers aria-hidden="true">
+        <img src={`${basePath}/wave.webp`} alt="" width={width} height={height} decoding="sync" fetchpriority="low" draggable="false" data-wave-body />
+        <canvas data-wave-arm data-src={`${basePath}/wave-arm.webp`}></canvas>
+      </div>
+    )}
   </div></div>
+  {waves && <p class="ic-hey" aria-hidden="true">Hey! I'm Jassi</p>}
 </div>
 
 <style>
@@ -84,6 +93,16 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
   /* entrance: once per session (html.char-in is set by the page on the first visit and removed when it ends) */
   :global(html.char-in) .ic-stage { animation: ic-in 1.1s cubic-bezier(.2, .7, .2, 1) .15s both; }
   .ic-expr, .ic-expr.is-on { z-index: 2; transition: none; }
+  /* hello: she is redrawn with a jointed arm; its first and last frame are the resting picture, so the change can't be seen */
+  .ic-wave { position: absolute; inset: 0; z-index: 3; visibility: hidden; pointer-events: none; }
+  .ic-wave img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+  .ic-wave canvas { position: absolute; left: 40%; top: 24%; width: 72%; height: 76%; } /* the part the arm moves in, see VIEW */
+  .ic:has(.ic-wave) { cursor: pointer; }
+  .ic[data-hello] .ic-wave { visibility: visible; }
+  .ic[data-hello] .ic-pose { opacity: 0; }
+  .ic-hey { position: absolute; z-index: 4; left: 66%; bottom: 73%; margin: 0; padding: .55em 1em; border-radius: 16px 16px 16px 4px; background: #f1e4d8; color: #2a1016; font-size: clamp(13px, 1.15vw, 17px); font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .35); opacity: 0; transform: translateY(8px) scale(.9); transform-origin: 0 100%; transition: opacity .25s, transform .35s cubic-bezier(.2, .9, .3, 1.2); }
+  .ic[data-hello="hi"] .ic-hey { opacity: 1; transform: none; }
   /* breathing: a slow, barely-there rise of the torso, anchored at the bottom */
   .ic-body { position: absolute; inset: 0; transform-origin: 50% 100%; animation: ic-breathe 4.8s ease-in-out infinite; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
   @keyframes ic-breathe { 0%, 100% { scale: 1 1; } 45% { scale: 1.006 1.014; } }
@@ -101,6 +120,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
 
 <script>
   import { resolveDirection, DIRECTIONS, type Direction } from '../scripts/gaze';
+  import { drawArm, helloAt, WAVE_MS } from '../scripts/wave-arm';
 
   const IDLE_MS = 3500;          // return to neutral after inactivity
   const TARGET_RADIUS = 90;      // px: snap gaze to a nav link / CTA when this close
@@ -134,10 +154,49 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
     };
     // A mood shows its frame if one exists (facing the viewer), else a subtle body reaction via data-mood.
     const applyMood = () => {
+      if (mood === 'wave' && layers) { root.removeAttribute('data-mood'); greet(); return; }
       if (mood && exprImgs.has(mood)) { cancelBlink(); show('center'); setExpr(mood); root.removeAttribute('data-mood'); }
       else { if (expr && expr !== 'blink') setExpr(null); mood ? root.setAttribute('data-mood', mood) : root.removeAttribute('data-mood'); }
       if (!mood && expr && expr !== 'blink') setExpr(null);
       if (!mood && current === 'center') scheduleBlink();
+    };
+
+    // ---- Hello: she takes her hand out of the pocket, waves and puts it back. Once when the page opens, and again on a click or a [data-wave] control ----
+    const layers = root.querySelector<HTMLElement>('[data-wave-layers]');
+    const bodyImg = root.querySelector<HTMLImageElement>('[data-wave-body]'), arm = root.querySelector<HTMLCanvasElement>('[data-wave-arm]');
+    const VIEW = { x: .4, y: .24, w: .72, h: .76 };   // canvas box as fractions of the picture (same as in the styles)
+    const pause = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
+    let hello = false, sheet: HTMLImageElement | null = null;
+    const greet = async () => {
+      const ctx = arm?.getContext('2d');
+      if (!bodyImg || !arm || !ctx || hello || reducedMotion || !visible || document.hidden) return;
+      hello = true;
+      // only with both pictures loaded and ready; otherwise she simply stays as she is
+      if (!sheet) { sheet = new Image(); sheet.src = arm.dataset.src!; }
+      const ok = await Promise.race([Promise.all([bodyImg.decode(), sheet.decode()]).then(() => true, () => false), pause(8000).then(() => false)]);
+      if (!ok || !visible || document.hidden) { hello = false; if (!ok) sheet = null; return; }
+      const size = root.clientWidth * Math.min(2, devicePixelRatio || 1), k = Math.min(1, size / 1254);
+      arm.width = Math.round(VIEW.w * 1254 * k); arm.height = Math.round(VIEW.h * 1254 * k);
+      const paint = (ms: number) => {
+        const { t, wave } = helloAt(ms);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, arm.width, arm.height);
+        ctx.setTransform(k, 0, 0, k, -VIEW.x * 1254 * k, -VIEW.y * 1254 * k);
+        drawArm(ctx, sheet!, t, wave);
+      };
+      cancelBlink(); setExpr(null); show('center');
+      paint(0);
+      root.dataset.hello = 'on';
+      let ms = 0, last = 0;
+      const frame = (now: number) => {
+        // a slow frame moves her on by 50 ms at most: she takes a little longer instead of jumping
+        ms += last ? Math.min(50, now - last) : 0; last = now;
+        if (ms >= WAVE_MS || !visible) { root.removeAttribute('data-hello'); hello = false; if (visible) scheduleBlink(); return; }
+        paint(ms);
+        const state = ms > 650 && ms < WAVE_MS - 700 ? 'hi' : 'on';          // the bubble
+        if (root.dataset.hello !== state) root.dataset.hello = state;
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
     };
 
     let current: Direction = 'center';
@@ -157,7 +216,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
       clearTimeout(blinkWait); clearTimeout(blinkOpen); blinkWait = blinkOpen = 0;
       if (expr === 'blink') setExpr(null);  // reopen the eyes immediately
     };
-    const canBlink = () => !!blinkImg && !reducedMotion && visible && !document.hidden && current === 'center' && !expr && !mood;
+    const canBlink = () => !!blinkImg && !reducedMotion && visible && !document.hidden && current === 'center' && !expr && !mood && !hello;
     const scheduleBlink = (delay = 3000 + Math.random() * 3000) => {
       if (!blinkImg || reducedMotion) return;
       clearTimeout(blinkWait); clearTimeout(blinkOpen); blinkOpen = 0;
@@ -258,6 +317,7 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
     };
 
     if (!reduced.matches) {
+      if (layers) root.addEventListener('click', greet, on);
       // Smile while the pointer is over the character; wave while over a [data-wave] control.
       document.querySelectorAll<HTMLElement>('[data-wave]').forEach((el) => {
         const onW = () => { mood = 'wave'; applyMood(); schedule(); };
@@ -288,7 +348,15 @@ const expressions = EXPRESSIONS.filter((e) => existsSync(`public${basePath}/${e}
     Promise.all(all.map((img) =>
       (img.complete ? Promise.resolve() : new Promise((res) => { img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true }); }))
         .then(() => img.decode().catch(() => {}))
-    )).then(() => { enable(); scheduleBlink(1500 + Math.random() * 1500); });
+    )).then(() => {
+      enable(); scheduleBlink(1500 + Math.random() * 1500);
+      if (!layers || location.hash) return;
+      // say hello once the opening scene is over (or a moment after a plain load)
+      const html = document.documentElement, soon = () => setTimeout(greet, 900);
+      if (!html.classList.contains('pl-on')) { soon(); return; }
+      const mo = new MutationObserver(() => { if (!html.classList.contains('pl-on')) { mo.disconnect(); soon(); } });
+      mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+    });
   }
 
   document.querySelectorAll<HTMLElement>('[data-ic]').forEach(init);

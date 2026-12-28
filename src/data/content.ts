@@ -83,12 +83,17 @@ export const projects = [
     ],
   },
   {
-    slug: 'time-logger', kind: 'mobile', summary: 'Workforce time tracking with attendance, leave and role-based workflows.', contribution: 'Flutter app development', stack: ['Flutter', 'JWT auth', 'Offline sync'], tint: '#1c2029', title: 'Time Logger', category: 'Employee & Workforce Management', tags: ['Flutter', 'REST API', 'Real-time'],
+    slug: 'time-logger', cardScreens: ['time-logger/calendar', 'time-logger/home', 'time-logger/leaves'], kind: 'mobile', summary: 'Workforce time tracking with attendance, leave and role-based workflows.', contribution: 'Flutter app development', stack: ['Flutter', 'JWT auth', 'Offline sync'], tint: '#1c2029', title: 'Time Logger', category: 'Employee & Workforce Management', tags: ['Flutter', 'REST API', 'Real-time'],
     overview: 'Workforce time tracking with attendance logging, role-based workflows and real-time productivity monitoring.',
     highlights: [
       'Real-time punch in/out, leave workflows and attendance regularisation',
       'Biometric/PIN app lock and JWT sessions with Dio interceptors and automatic token refresh',
       'Cache-first data layer with parallel background sync and retry logic so the UI renders instantly',
+    ],
+    screens: [
+      { src: 'time-logger/home', caption: 'Home with time tracker, punch out & leave balance' },
+      { src: 'time-logger/calendar', caption: 'Attendance calendar & month summary' },
+      { src: 'time-logger/leaves', caption: 'Leave balance, requests & apply' },
     ],
   },
   {

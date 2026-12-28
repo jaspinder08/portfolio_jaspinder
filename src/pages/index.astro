@@ -1010,10 +1010,11 @@ const roleTags = (e: (typeof experience)[number]) => {
   .arc { position: absolute; left: 50%; top: 14px; width: 480px; aspect-ratio: 1; border: 1px solid rgba(230,205,180,.26); border-radius: 50%; }
   .flower { position: absolute; right: -96px; top: 14px; width: min(450px, 38vw); max-width: none; height: auto; }
   .motto { position: absolute; left: 57%; bottom: 38px; max-width: 10em; font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 23px; line-height: 1.35; color: #dcc3ae; }
-  .toolbox { padding-bottom: 26px; }
+  .toolbox { padding-bottom: 26px; container-type: inline-size; }
   .tiles { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; padding: 22px var(--pad) 0; }
-  .tiles li { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 8px 16px; background: #171012; font-size: 14.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; line-height: 1.25; transition: background .25s; }
+  .tiles li { display: flex; align-items: center; gap: 14px; min-height: 50px; padding: 8px 16px; background: #171012; font-size: 14.5px; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; line-height: 1.25; overflow-wrap: anywhere; transition: background .25s; }
   .tiles li:hover { background: #24151a; }
+  .tico, .tline-ico { flex: none; }
   .tico { width: 22px; height: 22px; fill: #d98f98; stroke: none; }
   .tline-ico { width: 22px; height: 22px; color: #d98f98; }
   .also { display: grid; gap: 7px; padding: 20px var(--pad) 0; font-size: 13.5px; line-height: 1.5; }
@@ -1100,6 +1101,16 @@ const roleTags = (e: (typeof experience)[number]) => {
     .job .pts { grid-template-columns: 1fr; }
     .show-nav .rail { display: none; }
     .dock-hint { display: none; }
+  }
+  @container (max-width: 345px) {
+    .tiles li { padding-right: 8px; gap: 8px; }
+  }
+  /* narrow phones: icon above the name, so long names like PostgreSQL stay inside their box */
+  @container (max-width: 325px) {
+    .tiles li { flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px; padding: 12px; }
+  }
+  @container (max-width: 275px) {
+    .tiles li { padding: 12px 8px; font-size: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .tline::after { animation: none; }
